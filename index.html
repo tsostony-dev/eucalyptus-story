@@ -213,7 +213,7 @@
     </div>
 
     <!-- 第十章：冬日聖誕全家福相框卡片（置中偏上，絕不遮擋底部對話框） -->
-    <div id="christmas-photo-overlay" class="fixed inset-x-0 top-14 sm:top-16 bottom-[31vh] z-20 flex items-center justify-center px-4 pointer-events-none opacity-0 scale-95 transition-all duration-1000">
+    <div id="christmas-photo-overlay" class="fixed inset-x-0 top-14 sm:top-16 bottom-[35vh] z-20 flex items-center justify-center px-4 pointer-events-none opacity-0 scale-95 transition-all duration-1000">
         <div class="christmas-frame rounded-2xl p-2.5 sm:p-3 max-w-sm sm:max-w-md w-full flex flex-col items-center">
             <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 shadow-inner border border-amber-900/10">
                 <img
@@ -256,7 +256,7 @@
 
     <!-- 底部繪本對話框（手機版字體放大、閱讀舒適版） -->
     <main id="story-ui" class="fixed bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-3xl opacity-0 translate-y-8 pointer-events-none transition-all duration-700">
-        <div class="story-card rounded-2xl px-5 py-3.5 sm:px-6 sm:py-4 max-h-[30vh] flex flex-col justify-between">
+        <div class="story-card rounded-2xl px-5 py-3.5 sm:px-6 sm:py-4 max-h-[34vh] flex flex-col justify-between">
             <!-- 章節小標 -->
             <div class="flex items-center justify-between mb-1.5">
                 <span id="chapter-badge" class="text-xs sm:text-sm font-semibold tracking-[0.18em] text-[#4e7369] uppercase">第一章</span>
@@ -265,7 +265,7 @@
 
             <!-- 敘事文字區域（點擊可即時顯示整句文字） -->
             <div id="story-text-container" title="點擊可顯示完整文字" class="min-h-[3.2rem] sm:min-h-[3.6rem] flex items-center cursor-pointer overflow-y-auto">
-                <p id="story-text" class="text-[17px] sm:text-[18px] leading-relaxed sm:leading-loose text-[#26332f] font-medium"></p>
+                <p id="story-text" style="font-size: 21px; line-height: 1.7; font-weight: 600;" class="text-[#26332f]"></p>
             </div>
 
             <!-- 選項與互動按鈕區 -->
