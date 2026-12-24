@@ -213,7 +213,7 @@
     </div>
 
     <!-- 第十章：冬日聖誕全家福相框卡片（置中偏上，絕不遮擋底部對話框） -->
-    <div id="christmas-photo-overlay" class="fixed inset-x-0 top-14 sm:top-16 bottom-[39vh] z-20 flex items-center justify-center px-4 pointer-events-none opacity-0 scale-95 transition-all duration-1000">
+    <div id="christmas-photo-overlay" class="fixed inset-x-0 top-14 sm:top-16 bottom-[33vh] z-20 flex items-center justify-center px-4 pointer-events-none opacity-0 scale-95 transition-all duration-1000">
         <div class="christmas-frame rounded-2xl p-2.5 sm:p-3 max-w-sm sm:max-w-md w-full flex flex-col items-center">
             <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 shadow-inner border border-amber-900/10">
                 <img
@@ -256,7 +256,7 @@
 
     <!-- 底部繪本對話框（手機版字體放大、閱讀舒適版） -->
     <main id="story-ui" class="fixed bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-3xl opacity-0 translate-y-8 pointer-events-none transition-all duration-700">
-        <div class="story-card rounded-2xl px-5 py-3.5 sm:px-6 sm:py-4 max-h-[38vh] flex flex-col justify-between">
+        <div class="story-card rounded-2xl px-5 py-3.5 sm:px-6 sm:py-4 max-h-[32vh] flex flex-col justify-between">
             <!-- 章節小標 -->
             <div class="flex items-center justify-between mb-1.5">
                 <span id="chapter-badge" class="text-xs sm:text-sm font-semibold tracking-[0.18em] text-[#4e7369] uppercase">第一章</span>
@@ -264,8 +264,8 @@
             </div>
 
             <!-- 敘事文字區域（點擊可即時顯示整句文字） -->
-            <div id="story-text-container" title="點擊可顯示完整文字" class="min-h-[3.2rem] sm:min-h-[3.6rem] py-1 flex items-start cursor-pointer overflow-y-auto">
-                <p id="story-text" style="font-size: 21px; line-height: 1.7; font-weight: 600;" class="text-[#26332f]"></p>
+            <div id="story-text-container" title="點擊可顯示完整文字" class="min-h-[3rem] sm:min-h-[3.2rem] py-0.5 flex items-start cursor-pointer overflow-y-auto">
+                <p id="story-text" style="font-size: 18px; line-height: 1.55; font-weight: 600;" class="text-[#26332f]"></p>
             </div>
 
             <!-- 選項與互動按鈕區 -->
@@ -600,7 +600,7 @@
                     nodes: [
                         {
                             id: 'intro',
-                            text: '冰冷的細雨落進幽暗的森林，一隻受傷的小無尾熊蜷縮在草叢旁，默默舔舐著前腳的小傷口。雨水順著牠灰色的毛滑落，牠看起來既孤單又無助……',
+                            text: '冰冷的細雨中，受傷的小無尾熊蜷縮在草叢旁，孤單地舔舐著前腳的小傷口……',
                             choices: [
                                 { label: '輕聲安慰小無尾熊', action: () => advanceCh1('comfort') },
                                 { label: '抬頭看看頭頂的大樹', secondary: true, action: () => advanceCh1('lookup') }
@@ -650,22 +650,22 @@
                 7: {
                     badge: '第七章 · 彼此相愛',
                     season: '晴朗暖陽',
-                    text: '從那一天起，無尾熊緊緊抱住康復的尤加利樹，再也不願分開。你陪我走過風雨，我便為你尋回春天——他們就這樣永遠相愛、彼此守護著。'
+                    text: '無尾熊緊緊抱住康復的尤加利樹，不再分開。你陪我走過風雨，我為你尋回春天。'
                 },
                 8: {
                     badge: '第八章 · 愛的延續',
                     season: '溫馨春天',
-                    text: '因為彼此愛的滋潤，尤加利樹下迎來了三隻可愛的小無尾熊：勇敢的大哥、溫柔的二妹，還有愛笑的三妹！牠們在草地上開心跳躍，讓森林充滿了笑聲。'
+                    text: '尤加利樹下迎來了三隻小無尾熊：大哥、二妹和三妹，在草地上開心笑著跳躍。'
                 },
                 9: {
                     badge: '第九章 · 愛的一家人',
                     season: '熱鬧夏天',
-                    text: '熱鬧的夏天來了，這一家人最喜歡在樹林裡玩躲貓貓！三個寶貝悄悄躲到了樹後面，快點擊樹後面把大哥、二妹、三妹全部找出來吧！'
+                    text: '熱鬧的夏天，三個寶貝躲到樹後面玩躲貓貓！快點擊樹後面把牠們找出來吧。'
                 },
                 10: {
                     badge: '第十章 · 冬日聖誕節',
                     season: '溫馨冬季',
-                    text: '雪花輕輕飄落，尤加利樹掛滿了溫暖的聖誕燈串。從一場雨開始的緣分，如今變成最幸福的一家人——祝我們聖誕快樂，永遠彼此相愛與扶持，尤加利樹。'
+                    text: '雪花飄落，樹上掛滿聖誕燈串。祝我們聖誕快樂，永遠相愛與扶持，尤加利樹。'
                 }
             };
 
@@ -872,7 +872,7 @@
                 if (state.hideSeekFoundCount >= 3) {
                     audio.playSoftChord(false);
                     elChoices.innerHTML = '';
-                    typeText('大哥、二妹、三妹全部找到了！有歡樂有淚水的每一天，這一家人都共同扶持、一起成長，也更加深愛著彼此。', () => {
+                    typeText('三個寶貝全部找到了！往後的日子有歡樂有淚水，這一家人共同扶持、成長，深愛著彼此。', () => {
                         renderChoices([
                             { label: '迎接冬日聖誕節 🎄', action: () => goToChapter(10) }
                         ]);
@@ -1116,7 +1116,7 @@
                     state.koalaState = 'resting';
                     audio.playSoftChord(false);
                     elChoices.innerHTML = '';
-                    typeText('厚實的尤加利枝葉像一把溫柔的綠傘，穩穩擋住了所有的雨滴。小無尾熊終於不再發抖，安心地依偎在樹根旁。', () => {
+                    typeText('尤加利枝葉像把綠傘擋住雨滴，小無尾熊不再發抖，安心依偎在樹根旁。', () => {
                         renderChoices([{ label: '進入第三章〈慢慢好起來〉', action: () => goToChapter(3) }]);
                     });
                 }
@@ -1133,7 +1133,7 @@
                     state.koalaState = 'resting';
                     audio.playSoftChord(false);
                     elChoices.innerHTML = '';
-                    typeText('厚實的尤加利枝葉像一把溫柔的綠傘，穩穩擋住了所有的雨滴。小無尾熊終於不再發抖，安心地依偎在樹根旁。', () => {
+                    typeText('尤加利枝葉像把綠傘擋住雨滴，小無尾熊不再發抖，安心依偎在樹根旁。', () => {
                         renderChoices([{ label: '進入第三章〈慢慢好起來〉', action: () => goToChapter(3) }]);
                     });
                 }
@@ -1224,7 +1224,7 @@
                 if (state.treeHealProgress >= 100) {
                     audio.playSoftChord(false);
                     elChoices.innerHTML = '';
-                    typeText('奇幻的光芒從樹根升起，枯黃的落葉退去，鮮嫩的翠綠新芽重新長滿整棵尤加利樹，它終於完全康復了！', () => {
+                    typeText('奇幻的光芒從樹根升起，翠綠新芽重新長滿整棵尤加利樹，它完全康復了！', () => {
                         renderChoices([{ label: '爬上大樹的懷抱', action: () => animateKoalaClimbToEnding() }]);
                     });
                 }
