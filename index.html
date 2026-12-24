@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>雨中的尤加利樹</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入繁體中文繪本風字體 Noto Serif TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* 自訂繪本風樣式與動畫 */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Serif TC', serif;
+            overflow: hidden;
+            background-color: #1c2833;
+            color: #f8fafc;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 升級：真實水彩紙張纖維紋理疊加層 */
+        .paper-texture {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.22;
+            mix-blend-mode: overlay;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.55'/%3E%3C/svg%3E");
+        }
+
+        /* 升級：繪本柔焦暗角，讓視線自然聚焦中央 */
+        .vignette-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 6;
+            background: radial-gradient(circle at 50% 45%, rgba(255, 250, 240, 0) 50%, rgba(15, 28, 32, 0.34) 100%);
+        }
+
+        /* 柔和浮動動畫 */
+        @keyframes floatSoft {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .animate-float {
+            animation: floatSoft 4s ease-in-out infinite;
+        }
+
+        /* 升級：溫潤米白毛玻璃繪本卡片（雙層細邊框質感） */
+        .story-card {
+            background: linear-gradient(160deg, rgba(255, 253, 247, 0.93) 0%, rgba(248, 243, 232, 0.90) 100%);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            box-shadow:
+                0 16px 44px rgba(15, 23, 42, 0.22),
+                inset 0 0 0 1px rgba(180, 152, 108, 0.22),
+                inset 0 2px 0 rgba(255, 255, 255, 0.95);
+            color: #26332f;
+            transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* 升級：典雅燙金聖誕相框卡片質感 */
+        .christmas-frame {
+            background: linear-gradient(145deg, rgba(255, 252, 245, 0.96) 0%, rgba(245, 238, 224, 0.94) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            box-shadow:
+                0 22px 58px rgba(10, 20, 28, 0.42),
+                0 0 0 3px rgba(196, 154, 86, 0.38),
+                0 0 32px rgba(254, 240, 138, 0.22);
+        }
+
+        .story-btn {
+            background: linear-gradient(135deg, #5c8378 0%, #344e52 100%);
+            color: #fdfbf7;
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            box-shadow: 0 5px 16px rgba(38, 60, 62, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .story-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(38, 60, 62, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            filter: brightness(1.07);
+        }
+
+        .story-btn:active {
+            transform: translateY(0px) scale(0.97);
+        }
+
+        .story-btn-secondary {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 244, 238, 0.90) 100%);
+            color: #2f484b;
+            border: 1.5px solid #84a98c;
+            box-shadow: 0 4px 12px rgba(53, 79, 82, 0.12);
+            transition: all 0.25s ease;
+        }
+
+        .story-btn-secondary:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-2px);
+            border-color: #5c8378;
+        }
+
+        /* 打字機游標 */
+        .typing-cursor::after {
+            content: '｜';
+            animation: blink 1s step-end infinite;
+            color: #52796f;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* 隱藏滾動條 */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* 治癒進度條光暈 */
+        .heal-bar-fill {
+            background: linear-gradient(90deg, #84a98c, #e9c46a, #e76f51);
+            box-shadow: 0 0 10px rgba(233, 196, 106, 0.45);
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 提示氣泡 */
+        .hint-pill {
+            background: rgba(255, 252, 245, 0.95);
+            color: #1f352e;
+            border: 1px solid rgba(132, 169, 140, 0.55);
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 動態繪本畫布 -->
+    <div id="canvas-container">
+        <canvas id="scene"></canvas>
+    </div>
+
+    <!-- 繪本紙張質感與柔焦暗角疊加 -->
+    <div class="paper-texture"></div>
+    <div class="vignette-overlay"></div>
+
+    <!-- 頂部 UI：章節進度與音效開關 -->
+    <header class="fixed top-0 left-0 right-0 z-20 flex items-center justify-between px-4 sm:px-8 py-4 pointer-events-none">
+        <!-- 左側：標題與章節進度點 -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 pointer-events-auto">
+            <div class="px-4 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-white/75 shadow-sm text-[#26332f] text-sm sm:text-base font-semibold tracking-wider">
+                《雨中的尤加利樹》
+            </div>
+            <div id="chapter-dots" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/70 backdrop-blur-sm border border-white/55 shadow-sm">
+                <!-- 由 JS 動態生成 10 個章節進度點 -->
+            </div>
+        </div>
+
+        <!-- 右側：音效開關（預設開啟） -->
+        <div class="flex items-center gap-2 sm:gap-3 pointer-events-auto">
+            <button id="audio-toggle" type="button" aria-label="切換背景音效" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/95 hover:bg-white backdrop-blur-md border border-emerald-900/15 shadow-sm text-[#26332f] text-xs sm:text-sm font-medium transition-all active:scale-95 cursor-pointer">
+                <span id="audio-icon" class="text-base">🔊</span>
+                <span id="audio-label" class="hidden sm:inline">音效開啟</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 畫面上方的互動狀態條（高對比淺色毛玻璃） -->
+    <div id="status-overlay" class="fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-20 w-[90%] max-w-md pointer-events-none opacity-0 transition-opacity duration-500 flex flex-col items-center gap-2">
+        <div class="w-full px-4 py-2.5 rounded-2xl bg-white/90 backdrop-blur-md shadow-md border border-emerald-900/15">
+            <div class="relative z-10 flex justify-between items-center text-sm font-bold text-emerald-950 mb-1.5">
+                <span id="status-title">無尾熊療癒程度</span>
+                <span id="status-value">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-emerald-950/15 rounded-full overflow-hidden">
+                <div id="status-bar-fill" class="h-full heal-bar-fill rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+        <div id="interaction-hint" class="hint-pill px-4 py-1 rounded-full text-xs sm:text-sm font-medium animate-float">
+            點擊畫面進行互動
+        </div>
+    </div>
+
+    <!-- 第十章：冬日聖誕全家福相框卡片（置中偏上，絕不遮擋底部對話框） -->
+    <div id="christmas-photo-overlay" class="fixed inset-x-0 top-14 sm:top-16 bottom-[27vh] z-20 flex items-center justify-center px-4 pointer-events-none opacity-0 scale-95 transition-all duration-1000">
+        <div class="christmas-frame rounded-2xl p-2.5 sm:p-3 max-w-sm sm:max-w-md w-full flex flex-col items-center">
+            <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 shadow-inner border border-amber-900/10">
+                <img
+                    id="christmas-photo-img"
+                    src="https://drive.google.com/thumbnail?id=1kwdlJgVQ1qcISu8qbvNp8ZF43jqyfDx2&sz=w1000"
+                    alt="聖誕全家福"
+                    class="w-full h-full object-cover"
+                    onerror="this.style.display='none'; document.getElementById('christmas-photo-fallback').classList.remove('hidden');"
+                >
+                <!-- 本機路徑差異或載入失敗時的優雅佔位 -->
+                <div id="christmas-photo-fallback" class="hidden w-full h-full flex flex-col items-center justify-center text-center p-4 bg-gradient-to-br from-emerald-50 to-amber-50 text-emerald-950">
+                    <div class="text-4xl mb-2">🎄🐨🐨🐨🐨</div>
+                    <p class="text-sm font-bold tracking-wide">冬日聖誕全家福</p>
+                    <p class="text-xs text-emerald-800/80 mt-1">請確認網路連線正常，且 Google Drive 照片共用權限已設為「知道連結的任何人」皆可檢視</p>
+                </div>
+            </div>
+            <p class="mt-2 text-xs sm:text-sm font-semibold tracking-wider text-emerald-950">
+                🎄 聖誕快樂・永遠在一起的一家人 🎄
+            </p>
+        </div>
+    </div>
+
+    <!-- 封面標題畫面（遊戲開始前） -->
+    <div id="cover-screen" class="fixed inset-0 z-30 flex flex-col items-center justify-center px-6 text-center transition-all duration-700">
+        <div class="max-w-lg px-8 py-10 rounded-3xl story-card animate-float">
+            <p class="text-xs sm:text-sm tracking-[0.32em] text-[#5c8378] font-semibold mb-3">✦ 互動繪本敘事 ✦</p>
+            <h1 class="text-3xl sm:text-5xl font-bold text-[#26332f] tracking-wide mb-4 drop-shadow-sm">雨中的尤加利樹</h1>
+            <div class="w-16 h-[1.5px] bg-[#84a98c]/70 mx-auto mb-5 rounded-full"></div>
+            <p class="text-sm sm:text-base text-[#46635c] leading-relaxed mb-8">
+                一場突如其來的森林細雨，<br>
+                一隻受傷的小無尾熊，與一棵溫柔的尤加利樹。<br>
+                你陪我走過風雨，我便為你尋回春天。<br>
+                <span class="text-xs opacity-80 block mt-2">（已預設開啟聲音，點擊翻開第一頁即可感受雨聲與風鈴）</span>
+            </p>
+            <button id="start-btn" type="button" class="story-btn px-9 py-3.5 rounded-full text-base sm:text-lg font-semibold tracking-widest cursor-pointer">
+                翻開第一頁
+            </button>
+        </div>
+    </div>
+
+    <!-- 底部繪本對話框（貼近底部、精簡內距與高度，絕不遮擋無尾熊） -->
+    <main id="story-ui" class="fixed bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-3xl opacity-0 translate-y-8 pointer-events-none transition-all duration-700">
+        <div class="story-card rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3 max-h-[24vh] flex flex-col justify-between">
+            <!-- 章節小標 -->
+            <div class="flex items-center justify-between mb-1">
+                <span id="chapter-badge" class="text-[11px] sm:text-xs font-semibold tracking-[0.18em] text-[#4e7369] uppercase">第一章</span>
+                <span id="chapter-season" class="text-[11px] sm:text-xs font-medium text-[#7b9e84]">陰雨森林</span>
+            </div>
+
+            <!-- 敘事文字區域（點擊可即時顯示整句文字） -->
+            <div id="story-text-container" title="點擊可顯示完整文字" class="min-h-[2.3rem] sm:min-h-[2.6rem] flex items-center cursor-pointer overflow-y-auto">
+                <p id="story-text" class="text-[13px] sm:text-[15px] leading-snug sm:leading-relaxed text-[#26332f] font-medium"></p>
+            </div>
+
+            <!-- 選項與互動按鈕區 -->
+            <div id="choices-container" class="mt-1.5 pt-1.5 border-t border-[#c4b89f]/40 flex flex-wrap items-center justify-end gap-2">
+                <!-- 由 JS 動態生成按鈕 -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * 《雨中的尤加利樹》10 章節互動敘事遊戲（含第九章躲貓貓小遊戲）
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // ==========================================
+            // 1. 音效合成器 (Web Audio API)
+            // ==========================================
+            class GentleAudio {
+                constructor() {
+                    this.ctx = null;
+                    this.isMuted = false;
+                    this.rainGain = null;
+                    this.rainSource = null;
+                    this.chimeTimer = null;
+                    this.currentMood = 'rain';
+                    this.hasStartedAmbient = false;
+                }
+
+                init() {
+                    try {
+                        if (this.ctx) return;
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        this.ctx = new AudioCtx();
+                        this.setupRain();
+                    } catch (err) {
+                        console.warn('Audio init error:', err);
+                    }
+                }
+
+                setupRain() {
+                    try {
+                        if (!this.ctx) return;
+                        const bufferSize = this.ctx.sampleRate * 2;
+                        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                        const data = buffer.getChannelData(0);
+                        let lastOut = 0;
+                        for (let i = 0; i < bufferSize; i++) {
+                            const white = Math.random() * 2 - 1;
+                            data[i] = (lastOut + (0.02 * white)) / 1.02;
+                            lastOut = data[i];
+                            data[i] *= 0.18;
+                        }
+                        const noise = this.ctx.createBufferSource();
+                        noise.buffer = buffer;
+                        noise.loop = true;
+
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'lowpass';
+                        filter.frequency.value = 650;
+
+                        this.rainGain = this.ctx.createGain();
+                        this.rainGain.gain.value = 0;
+
+                        noise.connect(filter);
+                        filter.connect(this.rainGain);
+                        this.rainGain.connect(this.ctx.destination);
+                        noise.start();
+                        this.rainSource = noise;
+                    } catch (err) {
+                        console.warn('Audio rain setup error:', err);
+                    }
+                }
+
+                setMood(mood) {
+                    const prevMood = this.currentMood;
+                    this.currentMood = mood;
+                    this.updateRainVolume();
+                    if (mood === 'christmas') {
+                        this.stopAmbientChimes();
+                    } else {
+                        this.stopChristmasMusic();
+                        if (prevMood === 'christmas' && !this.isMuted && this.ctx) {
+                            this.startAmbientChimes();
+                        }
+                    }
+                }
+
+                updateRainVolume() {
+                    try {
+                        if (!this.ctx || !this.rainGain) return;
+                        const now = this.ctx.currentTime;
+                        let target = 0;
+                        if (!this.isMuted) {
+                            if (this.currentMood === 'rain') target = 0.22;
+                            else if (this.currentMood === 'shelter') target = 0.11;
+                            else if (this.currentMood === 'sick') target = 0.06;
+                            else target = 0.0;
+                        }
+                        this.rainGain.gain.setTargetAtTime(target, now, 0.8);
+                    } catch (err) {
+                        console.warn('Audio volume update error:', err);
+                    }
+                }
+
+                playChime(freq = 523.25, volume = 0.08, duration = 2.2) {
+                    try {
+                        if (!this.ctx || this.isMuted) return;
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now);
+                        gain.gain.setValueAtTime(0.0001, now);
+                        gain.gain.linearRampToValueAtTime(volume, now + 0.04);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + duration + 0.1);
+                    } catch (err) {
+                        console.warn('Audio chime error:', err);
+                    }
+                }
+
+                playWarmInteraction() {
+                    const scale = [392.00, 440.00, 523.25, 587.33, 659.25];
+                    const f = scale[Math.floor(Math.random() * scale.length)];
+                    this.playChime(f, 0.06, 1.4);
+                }
+
+                playSoftChord(isMelancholic = false) {
+                    const notes = isMelancholic ? [220.00, 261.63, 329.63] : [261.63, 329.63, 392.00, 523.25];
+                    notes.forEach((n, idx) => {
+                        setTimeout(() => this.playChime(n, 0.055, 2.8), idx * 140);
+                    });
+                }
+
+                playChristmasMelody() {
+                    const notes = [523.25, 659.25, 783.99, 987.77, 1046.50];
+                    notes.forEach((n, idx) => {
+                        setTimeout(() => this.playChime(n, 0.05, 3.0), idx * 200);
+                    });
+                }
+
+                playMusicBoxNote(freq, duration = 0.45, volume = 0.065) {
+                    try {
+                        if (!this.ctx || this.isMuted) return;
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const overtone = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        const overGain = this.ctx.createGain();
+
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now);
+                        overtone.type = 'triangle';
+                        overtone.frequency.setValueAtTime(freq * 2, now);
+
+                        gain.gain.setValueAtTime(0.0001, now);
+                        gain.gain.linearRampToValueAtTime(volume, now + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                        overGain.gain.setValueAtTime(0.0001, now);
+                        overGain.gain.linearRampToValueAtTime(volume * 0.18, now + 0.015);
+                        overGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.6);
+
+                        osc.connect(gain);
+                        overtone.connect(overGain);
+                        overGain.connect(gain);
+                        gain.connect(this.ctx.destination);
+
+                        osc.start(now);
+                        overtone.start(now);
+                        osc.stop(now + duration + 0.05);
+                        overtone.stop(now + duration + 0.05);
+                    } catch (err) {
+                        console.warn('Music box note error:', err);
+                    }
+                }
+
+                startChristmasMusic() {
+                    this.stopChristmasMusic();
+                    this.stopAmbientChimes();
+                    const G4 = 392.00, A4 = 440.00, B4 = 493.88;
+                    const C5 = 523.25, D5 = 587.33, E5 = 659.25, F5 = 698.46, G5 = 783.99;
+
+                    const melody = [
+                        [G4, 0.38], [C5, 0.38], [C5, 0.20], [D5, 0.20], [C5, 0.20], [B4, 0.20], [A4, 0.38], [A4, 0.38],
+                        [A4, 0.38], [D5, 0.38], [D5, 0.20], [E5, 0.20], [D5, 0.20], [C5, 0.20], [B4, 0.38], [G4, 0.38],
+                        [G4, 0.38], [E5, 0.38], [E5, 0.20], [F5, 0.20], [E5, 0.20], [D5, 0.20], [C5, 0.38], [A4, 0.38],
+                        [G4, 0.20], [G4, 0.20], [A4, 0.38], [D5, 0.38], [B4, 0.38], [C5, 0.78],
+                        [G4, 0.38], [C5, 0.38], [C5, 0.38], [C5, 0.38], [B4, 0.76],
+                        [B4, 0.38], [C5, 0.38], [B4, 0.38], [A4, 0.38], [G4, 0.76],
+                        [D5, 0.38], [E5, 0.38], [D5, 0.20], [C5, 0.20], [G5, 0.38], [G4, 0.38],
+                        [G4, 0.20], [G4, 0.20], [A4, 0.38], [D5, 0.38], [B4, 0.38], [C5, 1.15]
+                    ];
+
+                    this.xmasIdx = 0;
+                    const playNext = () => {
+                        if (this.currentMood !== 'christmas') return;
+                        if (this.isMuted || !this.ctx) {
+                            this.xmasTimer = setTimeout(playNext, 500);
+                            return;
+                        }
+                        const [freq, dur] = melody[this.xmasIdx];
+                        this.playMusicBoxNote(freq, Math.max(0.55, dur * 1.65), 0.068);
+                        this.xmasIdx = (this.xmasIdx + 1) % melody.length;
+                        this.xmasTimer = setTimeout(playNext, dur * 1000);
+                    };
+                    playNext();
+                }
+
+                stopChristmasMusic() {
+                    if (this.xmasTimer) {
+                        clearTimeout(this.xmasTimer);
+                        this.xmasTimer = null;
+                    }
+                }
+
+                stopAmbientChimes() {
+                    if (this.chimeTimer) {
+                        clearInterval(this.chimeTimer);
+                        this.chimeTimer = null;
+                    }
+                }
+
+                startAmbientChimes() {
+                    try {
+                        this.stopAmbientChimes();
+                        this.chimeTimer = setInterval(() => {
+                            if (this.isMuted || !this.ctx) return;
+                            const notes = this.currentMood === 'sick'
+                                ? [220.00, 261.63, 329.63, 392.00]
+                                : this.currentMood === 'mystic'
+                                    ? [392.00, 493.88, 587.33, 783.99]
+                                    : this.currentMood === 'christmas'
+                                        ? [523.25, 587.33, 659.25, 783.99, 1046.50]
+                                        : [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+                            const note = notes[Math.floor(Math.random() * notes.length)];
+                            this.playChime(note, 0.04, 3.0);
+                        }, 3600);
+                    } catch (err) {
+                        console.warn('Audio ambient timer error:', err);
+                    }
+                }
+
+                tryStart() {
+                    try {
+                        this.init();
+                        if (!this.ctx || this.isMuted) return;
+                        if (this.ctx.state === 'suspended') {
+                            this.ctx.resume().then(() => {
+                                this.updateRainVolume();
+                                if (!this.hasStartedAmbient && !this.isMuted) {
+                                    this.hasStartedAmbient = true;
+                                    this.playChime(523.25, 0.08);
+                                    this.startAmbientChimes();
+                                }
+                            }).catch(err => console.warn('Audio resume error:', err));
+                        } else {
+                            this.updateRainVolume();
+                            if (!this.hasStartedAmbient) {
+                                this.hasStartedAmbient = true;
+                                this.playChime(523.25, 0.08);
+                                this.startAmbientChimes();
+                            }
+                        }
+                    } catch (err) {
+                        console.warn('Audio tryStart error:', err);
+                    }
+                }
+
+                toggle() {
+                    try {
+                        this.init();
+                        if (!this.ctx) return !this.isMuted;
+                        if (this.ctx.state === 'suspended') {
+                            this.ctx.resume().catch(() => {});
+                        }
+                        this.isMuted = !this.isMuted;
+                        this.updateRainVolume();
+
+                        if (!this.isMuted) {
+                            this.hasStartedAmbient = true;
+                            if (this.currentMood !== 'christmas') {
+                                this.playChime(523.25, 0.08);
+                                this.startAmbientChimes();
+                            }
+                        } else if (this.chimeTimer) {
+                            clearInterval(this.chimeTimer);
+                            this.chimeTimer = null;
+                        }
+                        return !this.isMuted;
+                    } catch (err) {
+                        console.warn('Audio toggle error:', err);
+                        return false;
+                    }
+                }
+            }
+
+            const audio = new GentleAudio();
+
+            // ==========================================
+            // 2. DOM 元素與故事腳本資料 (共 10 章)
+            // ==========================================
+            const elCover = document.getElementById('cover-screen');
+            const elStartBtn = document.getElementById('start-btn');
+            const elStoryUI = document.getElementById('story-ui');
+            const elChapterDots = document.getElementById('chapter-dots');
+            const elChapterBadge = document.getElementById('chapter-badge');
+            const elChapterSeason = document.getElementById('chapter-season');
+            const elStoryText = document.getElementById('story-text');
+            const elStoryTextContainer = document.getElementById('story-text-container');
+            const elChoices = document.getElementById('choices-container');
+            const elStatusOverlay = document.getElementById('status-overlay');
+            const elStatusTitle = document.getElementById('status-title');
+            const elStatusValue = document.getElementById('status-value');
+            const elStatusBarFill = document.getElementById('status-bar-fill');
+            const elHint = document.getElementById('interaction-hint');
+            const elAudioBtn = document.getElementById('audio-toggle');
+            const elAudioIcon = document.getElementById('audio-icon');
+            const elAudioLabel = document.getElementById('audio-label');
+            const elChristmasOverlay = document.getElementById('christmas-photo-overlay');
+
+            const TOTAL_CHAPTERS = 10;
+
+            const STORY = {
+                1: {
+                    badge: '第一章 · 雨中的傷痕',
+                    season: '陰雨森林',
+                    nodes: [
+                        {
+                            id: 'intro',
+                            text: '冰冷的細雨落進幽暗的森林，一隻受傷的小無尾熊蜷縮在草叢旁，默默舔舐著前腳的小傷口。雨水順著牠灰色的毛滑落，牠看起來既孤單又無助……',
+                            choices: [
+                                { label: '輕聲安慰小無尾熊', action: () => advanceCh1('comfort') },
+                                { label: '抬頭看看頭頂的大樹', secondary: true, action: () => advanceCh1('lookup') }
+                            ]
+                        },
+                        {
+                            id: 'comfort',
+                            text: '小無尾熊抬起濕漉漉的眼睛望了望四周，發抖地縮得更緊了。就在這時，頭頂傳來一陣溫柔的沙沙聲，彷彿有人正在聽牠哭泣。',
+                            choices: [
+                                { label: '走向尤加利樹下', action: () => goToChapter(2) }
+                            ]
+                        },
+                        {
+                            id: 'lookup',
+                            text: '一棵高大的尤加利樹靜靜矗立在雨霧中，茂密的枝葉散發著淡淡清香，像是在對小無尾熊招手。',
+                            choices: [
+                                { label: '進入第二章〈尤加利樹的守護〉', action: () => goToChapter(2) }
+                            ]
+                        }
+                    ]
+                },
+                2: {
+                    badge: '第二章 · 尤加利樹的守護',
+                    season: '雨勢漸緩',
+                    text: '頭頂的尤加利樹溫柔地說：「別害怕，我來為你擋雨。」點擊按鈕或畫面，讓樹枝垂得更低來遮蔽風雨吧！'
+                },
+                3: {
+                    badge: '第三章 · 慢慢好起來',
+                    season: '雨過天晴',
+                    text: '烏雲散去，溫暖的陽光穿透樹梢灑了下來。尤加利樹一直陪伴在小無尾熊身邊，輕聲安慰著牠。'
+                },
+                4: {
+                    badge: '第四章 · 樹生病了',
+                    season: '枯黃之秋',
+                    text: '季節轉換，曾經守護無尾熊的尤加利樹卻突然生病了。翠綠的葉子一片片枯黃飄落，虛弱得連枝幹都快抬不起來……'
+                },
+                5: {
+                    badge: '第五章 · 尋找解藥',
+                    season: '螢火深林',
+                    text: '「別擔心，換我來救你！」小無尾熊勇敢踏入深夜的螢火森林。請點擊畫面中 3 顆發光的生命晨露，幫大樹收集解藥吧！'
+                },
+                6: {
+                    badge: '第六章 · 奇蹟的治癒',
+                    season: '春芽重生',
+                    text: '小無尾熊帶著三顆珍貴的生命晨露平安趕回。快點擊樹根或按鈕，將晨露灌溉進尤加利樹的根部吧！'
+                },
+                7: {
+                    badge: '第七章 · 彼此相愛',
+                    season: '晴朗暖陽',
+                    text: '從那一天起，無尾熊緊緊抱住康復的尤加利樹，再也不願分開。你陪我走過風雨，我便為你尋回春天——他們就這樣永遠相愛、彼此守護著。'
+                },
+                8: {
+                    badge: '第八章 · 愛的延續',
+                    season: '溫馨春天',
+                    text: '因為彼此愛的滋潤，尤加利樹下迎來了三隻可愛的小無尾熊：勇敢的大哥、溫柔的二妹，還有愛笑的三妹！牠們在草地上開心跳躍，讓森林充滿了笑聲。'
+                },
+                9: {
+                    badge: '第九章 · 愛的一家人',
+                    season: '熱鬧夏天',
+                    text: '熱鬧的夏天來了，這一家人最喜歡在樹林裡玩躲貓貓！三個寶貝悄悄躲到了樹後面，快點擊樹後面把大哥、二妹、三妹全部找出來吧！'
+                },
+                10: {
+                    badge: '第十章 · 冬日聖誕節',
+                    season: '溫馨冬季',
+                    text: '雪花輕輕飄落，尤加利樹掛滿了溫暖的聖誕燈串。從一場雨開始的緣分，如今變成最幸福的一家人——祝我們聖誕快樂，永遠彼此相愛與扶持，尤加利樹。'
+                }
+            };
+
+            const state = {
+                started: false,
+                chapter: 1,
+                time: 0,
+                koalaState: 'licking',
+                koalaClimbProgress: 0,
+                koalaBlinkTimer: 0,
+                koalaIsBlinking: false,
+                branchDroop: 0,
+                targetBranchDroop: 0,
+                treeSickness: 0,
+                targetTreeSickness: 0,
+                rainIntensity: 1,
+                sunIntensity: 0,
+                rainbowOpacity: 0,
+                skyMood: 'rain',
+                shelterProgress: 0,
+                healProgress: 20,
+                remedyCollected: 0,
+                treeHealProgress: 0,
+                hideSeekFoundCount: 0,
+                hideSeekBabies: [],
+                particles: [],
+                ripples: [],
+                leaves: [],
+                dewDrops: [],
+                sparkles: [],
+                fireflies: [],
+                hearts: [],
+                petals: [],
+                snowflakes: [],
+                remedyOrbs: [],
+                clouds: [],
+                stars: [],
+                grassTufts: [],
+                flowers: []
+            };
+
+            // ==========================================
+            // 3. 打字機效果
+            // ==========================================
+            let typingTimer = null;
+            let currentFullText = '';
+            let currentTypeCallback = null;
+            let isTyping = false;
+
+            function typeText(text, callback) {
+                if (typingTimer) clearTimeout(typingTimer);
+                currentFullText = text;
+                currentTypeCallback = callback || null;
+                isTyping = true;
+                elStoryText.textContent = '';
+                elStoryText.classList.add('typing-cursor');
+
+                let index = 0;
+                const step = () => {
+                    if (index < text.length) {
+                        const ch = text[index];
+                        elStoryText.textContent += ch;
+                        index++;
+                        let delay = 105;
+                        if ('，、：；'.includes(ch)) delay = 220;
+                        else if ('。！？…」'.includes(ch)) delay = 350;
+                        typingTimer = setTimeout(step, delay);
+                    } else {
+                        isTyping = false;
+                        elStoryText.classList.remove('typing-cursor');
+                        typingTimer = null;
+                        if (currentTypeCallback) {
+                            const cb = currentTypeCallback;
+                            currentTypeCallback = null;
+                            cb();
+                        }
+                    }
+                };
+                step();
+            }
+
+            function finishTypingImmediately() {
+                if (!isTyping) return;
+                if (typingTimer) clearTimeout(typingTimer);
+                typingTimer = null;
+                isTyping = false;
+                elStoryText.textContent = currentFullText;
+                elStoryText.classList.remove('typing-cursor');
+                if (currentTypeCallback) {
+                    const cb = currentTypeCallback;
+                    currentTypeCallback = null;
+                    cb();
+                }
+            }
+
+            elStoryTextContainer.addEventListener('click', () => {
+                finishTypingImmediately();
+            });
+
+            // ==========================================
+            // 4. UI 輔助函式
+            // ==========================================
+            function renderChapterDots() {
+                elChapterDots.innerHTML = '';
+                for (let i = 1; i <= TOTAL_CHAPTERS; i++) {
+                    const dot = document.createElement('div');
+                    const isActive = i === state.chapter;
+                    const isPast = i < state.chapter;
+                    dot.className = `h-2 rounded-full transition-all duration-300 ${
+                        isActive ? 'w-5 bg-[#354f52]' : isPast ? 'w-2 bg-[#5c8378]' : 'w-2 bg-[#2f3e46]/25'
+                    }`;
+                    elChapterDots.appendChild(dot);
+                }
+            }
+
+            function updateStatusBar(visible, title = '', value = 0, hint = '') {
+                if (visible) {
+                    elStatusOverlay.classList.remove('opacity-0');
+                    elStatusTitle.textContent = title;
+                    elStatusValue.textContent = `${Math.round(value)}%`;
+                    elStatusBarFill.style.width = `${Math.max(0, Math.min(100, value))}%`;
+                    elHint.textContent = hint;
+                } else {
+                    elStatusOverlay.classList.add('opacity-0');
+                }
+            }
+
+            function showChristmasPhoto(show) {
+                if (show) {
+                    elChristmasOverlay.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+                    elChristmasOverlay.classList.add('opacity-100', 'scale-100', 'pointer-events-auto');
+                } else {
+                    elChristmasOverlay.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+                    elChristmasOverlay.classList.remove('opacity-100', 'scale-100', 'pointer-events-auto');
+                }
+            }
+
+            function renderChoices(choices) {
+                elChoices.innerHTML = '';
+                choices.forEach(c => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `${c.secondary ? 'story-btn-secondary' : 'story-btn'} px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium cursor-pointer`;
+                    btn.textContent = c.label;
+                    btn.addEventListener('click', () => {
+                        audio.playWarmInteraction();
+                        c.action();
+                    });
+                    elChoices.appendChild(btn);
+                });
+            }
+
+            // ==========================================
+            // 5. 章節流程與互動邏輯
+            // ==========================================
+            function spawnRemedyOrbs() {
+                state.remedyOrbs = [
+                    { x: canvasWidth * 0.22, y: canvasHeight * 0.44, r: 16, collected: false, phase: 0 },
+                    { x: canvasWidth * 0.50, y: canvasHeight * 0.34, r: 16, collected: false, phase: 2.1 },
+                    { x: canvasWidth * 0.78, y: canvasHeight * 0.46, r: 16, collected: false, phase: 4.2 }
+                ];
+            }
+
+            function setupHideSeekGame() {
+                state.hideSeekFoundCount = 0;
+                state.hideSeekBabies = [
+                    { id: 'bro', label: '大哥', color: '#60a5fa', scale: 0.72, found: false, hideXRatio: 0.16, hideYRatio: 0.56, peekDir: 1, phase: 0 },
+                    { id: 'sis1', label: '二妹', color: '#f472b6', scale: 0.68, found: false, hideXRatio: 0.52, hideYRatio: 0.51, peekDir: 1, phase: 2.0 },
+                    { id: 'sis2', label: '三妹', color: '#fbbf24', scale: 0.64, found: false, hideXRatio: 0.86, hideYRatio: 0.56, peekDir: -1, phase: 4.0 }
+                ];
+            }
+
+            function getBabyHitPosition(baby) {
+                const tx = canvasWidth * 0.52;
+                const groundY = canvasHeight * 0.61;
+                if (baby.id === 'sis1') {
+                    return { x: tx + 34, y: groundY - 62 };
+                }
+                const bx = canvasWidth * baby.hideXRatio;
+                const by = canvasHeight * baby.hideYRatio;
+                return { x: bx + baby.peekDir * 22, y: by };
+            }
+
+            function foundBaby(baby) {
+                if (baby.found) return;
+                baby.found = true;
+                state.hideSeekFoundCount++;
+                const pos = getBabyHitPosition(baby);
+                spawnSparkles(pos.x, pos.y, 18);
+                audio.playChime(523.25 + state.hideSeekFoundCount * 120, 0.1, 1.8);
+
+                const pct = (state.hideSeekFoundCount / 3) * 100;
+                updateStatusBar(
+                    true,
+                    '躲貓貓進度',
+                    pct,
+                    state.hideSeekFoundCount >= 3
+                        ? '太棒了！三個寶貝都找到了！'
+                        : `找到 ${baby.label} 了！還有 ${3 - state.hideSeekFoundCount} 個寶貝躲在樹後面`
+                );
+
+                if (state.hideSeekFoundCount >= 3) {
+                    audio.playSoftChord(false);
+                    elChoices.innerHTML = '';
+                    typeText('大哥、二妹、三妹全部找到了！有歡樂有淚水的每一天，這一家人都共同扶持、一起成長，也更加深愛著彼此。', () => {
+                        renderChoices([
+                            { label: '迎接冬日聖誕節 🎄', action: () => goToChapter(10) }
+                        ]);
+                    });
+                }
+            }
+
+            function goToChapter(num) {
+                state.chapter = num;
+                renderChapterDots();
+                elChoices.innerHTML = '';
+                showChristmasPhoto(false);
+
+                if (num === 1) {
+                    state.koalaState = 'licking';
+                    state.targetBranchDroop = 0;
+                    state.rainIntensity = 1;
+                    state.sunIntensity = 0;
+                    state.rainbowOpacity = 0;
+                    state.targetTreeSickness = 0;
+                    state.skyMood = 'rain';
+                    state.koalaClimbProgress = 0;
+                    state.shelterProgress = 0;
+                    state.healProgress = 20;
+                    state.remedyCollected = 0;
+                    state.treeHealProgress = 0;
+                    state.hideSeekFoundCount = 0;
+                    state.hideSeekBabies = [];
+                    state.dewDrops = [];
+                    state.hearts = [];
+                    state.petals = [];
+                    state.remedyOrbs = [];
+                    audio.setMood('rain');
+                    updateStatusBar(false);
+
+                    elChapterBadge.textContent = STORY[1].badge;
+                    elChapterSeason.textContent = STORY[1].season;
+                    typeText(STORY[1].nodes[0].text, () => renderChoices(STORY[1].nodes[0].choices));
+                } else if (num === 2) {
+                    state.koalaState = 'shivering';
+                    state.targetBranchDroop = 0.22;
+                    state.rainIntensity = 0.85;
+                    state.skyMood = 'rain';
+                    audio.setMood('shelter');
+                    spawnFallingLeaf();
+
+                    elChapterBadge.textContent = STORY[2].badge;
+                    elChapterSeason.textContent = STORY[2].season;
+                    updateStatusBar(true, '樹枝遮蔽度', state.shelterProgress, '點擊下方按鈕或畫面，讓樹枝垂得更低擋雨');
+                    typeText(STORY[2].text, () => {
+                        renderChoices([
+                            { label: '垂下枝葉擋雨', action: () => doShelterAction() },
+                            { label: '輕落一片葉子', secondary: true, action: () => doLeafAction() }
+                        ]);
+                    });
+                } else if (num === 3) {
+                    state.koalaState = 'resting';
+                    state.targetBranchDroop = 0.92;
+                    state.rainIntensity = 0.15;
+                    state.sunIntensity = 0.55;
+                    state.skyMood = 'warm';
+                    audio.setMood('healing');
+
+                    elChapterBadge.textContent = STORY[3].badge;
+                    elChapterSeason.textContent = STORY[3].season;
+                    updateStatusBar(true, '無尾熊療癒程度', state.healProgress, '溫柔地陪伴牠，直到傷口完全康復');
+                    typeText(STORY[3].text, () => {
+                        renderChoices([
+                            { label: '灑落溫暖晨露', action: () => doHealAction('dew') },
+                            { label: '輕搖樹枝哼歌', secondary: true, action: () => doHealAction('song') }
+                        ]);
+                    });
+                } else if (num === 4) {
+                    state.koalaState = 'worried';
+                    state.koalaClimbProgress = 0;
+                    state.targetBranchDroop = 0.68;
+                    state.targetTreeSickness = 1;
+                    state.rainIntensity = 0.22;
+                    state.sunIntensity = 0.1;
+                    state.rainbowOpacity = 0;
+                    state.skyMood = 'sick';
+                    audio.setMood('sick');
+                    audio.playSoftChord(true);
+                    updateStatusBar(false);
+
+                    elChapterBadge.textContent = STORY[4].badge;
+                    elChapterSeason.textContent = STORY[4].season;
+                    typeText(STORY[4].text, () => {
+                        renderChoices([
+                            {
+                                label: '安撫虛弱的大樹',
+                                action: () => {
+                                    spawnSparkles(canvasWidth * 0.52, canvasHeight * 0.45, 10);
+                                    typeText('小無尾熊把臉頰貼在粗糙的樹皮上，輕聲說：「你以前救了我，這次換我幫你找解藥！」', () => {
+                                        renderChoices([{ label: '出發去深林找解藥', action: () => goToChapter(5) }]);
+                                    });
+                                }
+                            }
+                        ]);
+                    });
+                } else if (num === 5) {
+                    state.koalaState = 'running';
+                    state.rainIntensity = 0;
+                    state.sunIntensity = 0.15;
+                    state.skyMood = 'mystic';
+                    state.remedyCollected = 0;
+                    audio.setMood('mystic');
+                    spawnRemedyOrbs();
+
+                    elChapterBadge.textContent = STORY[5].badge;
+                    elChapterSeason.textContent = STORY[5].season;
+                    updateStatusBar(true, '生命晨露收集', 0, '點擊畫面中 3 顆發光的生命晨露');
+                    typeText(STORY[5].text, () => {
+                        renderChoices([
+                            { label: '收集一顆生命晨露', secondary: true, action: () => collectNextOrb() }
+                        ]);
+                    });
+                } else if (num === 6) {
+                    state.koalaState = 'healing';
+                    state.koalaClimbProgress = 0;
+                    state.targetTreeSickness = 0.95;
+                    state.targetBranchDroop = 0.55;
+                    state.rainIntensity = 0;
+                    state.sunIntensity = 0.4;
+                    state.skyMood = 'warm';
+                    state.treeHealProgress = 0;
+                    state.remedyOrbs = [];
+                    audio.setMood('healing');
+
+                    elChapterBadge.textContent = STORY[6].badge;
+                    elChapterSeason.textContent = STORY[6].season;
+                    updateStatusBar(true, '大樹復甦度', 0, '點擊樹根或按鈕，灌溉珍貴的生命晨露');
+                    typeText(STORY[6].text, () => {
+                        renderChoices([
+                            { label: '灌溉生命晨露', action: () => doTreeHealAction() }
+                        ]);
+                    });
+                } else if (num === 7) {
+                    state.koalaState = 'hugging';
+                    state.koalaClimbProgress = 1;
+                    state.targetTreeSickness = 0;
+                    state.targetBranchDroop = 0.32;
+                    state.rainIntensity = 0;
+                    state.sunIntensity = 0.95;
+                    state.rainbowOpacity = 1;
+                    state.skyMood = 'sunny';
+                    audio.setMood('sunny');
+                    audio.playSoftChord(false);
+                    updateStatusBar(false);
+
+                    elChapterBadge.textContent = STORY[7].badge;
+                    elChapterSeason.textContent = STORY[7].season;
+                    typeText(STORY[7].text, () => {
+                        renderChoices([
+                            { label: '進入第八章〈愛的延續〉', action: () => goToChapter(8) }
+                        ]);
+                    });
+                } else if (num === 8) {
+                    state.koalaState = 'hugging';
+                    state.koalaClimbProgress = 0;
+                    state.targetTreeSickness = 0;
+                    state.targetBranchDroop = 0.25;
+                    state.rainIntensity = 0;
+                    state.sunIntensity = 0.85;
+                    state.rainbowOpacity = 0.9;
+                    state.skyMood = 'sunny';
+                    audio.setMood('sunny');
+                    audio.playSoftChord(false);
+                    updateStatusBar(false);
+
+                    elChapterBadge.textContent = STORY[8].badge;
+                    elChapterSeason.textContent = STORY[8].season;
+                    typeText(STORY[8].text, () => {
+                        renderChoices([
+                            { label: '進入第九章〈愛的一家人〉', action: () => goToChapter(9) }
+                        ]);
+                    });
+                } else if (num === 9) {
+                    state.koalaState = 'hugging';
+                    state.koalaClimbProgress = 0;
+                    state.targetTreeSickness = 0;
+                    state.targetBranchDroop = 0.22;
+                    state.rainIntensity = 0;
+                    state.sunIntensity = 1.0;
+                    state.rainbowOpacity = 0.55;
+                    state.skyMood = 'summer';
+                    audio.setMood('sunny');
+                    audio.playSoftChord(false);
+                    setupHideSeekGame();
+
+                    elChapterBadge.textContent = STORY[9].badge;
+                    elChapterSeason.textContent = STORY[9].season;
+                    updateStatusBar(true, '躲貓貓進度', 0, '點擊樹後面，找出躲起來的大哥、二妹與三妹（0/3）');
+                    typeText(STORY[9].text);
+                } else if (num === 10) {
+                    state.koalaState = 'hugging';
+                    state.koalaClimbProgress = 0;
+                    state.targetTreeSickness = 0;
+                    state.targetBranchDroop = 0.20;
+                    state.rainIntensity = 0;
+                    state.sunIntensity = 0.2;
+                    state.rainbowOpacity = 0;
+                    state.skyMood = 'christmas';
+                    audio.setMood('christmas');
+                    audio.playChristmasMelody();
+                    updateStatusBar(false);
+                    showChristmasPhoto(true);
+                    setTimeout(() => audio.startChristmasMusic(), 850);
+
+                    elChapterBadge.textContent = STORY[10].badge;
+                    elChapterSeason.textContent = STORY[10].season;
+                    typeText(STORY[10].text, () => {
+                        renderChoices([
+                            { label: '再讀一次', action: () => goToChapter(1) }
+                        ]);
+                    });
+                }
+            }
+
+            function advanceCh1(branchId) {
+                const node = STORY[1].nodes.find(n => n.id === branchId);
+                if (!node) return;
+                if (branchId === 'comfort') spawnSparkles(canvasWidth * 0.48, canvasHeight * 0.58, 10);
+                typeText(node.text, () => renderChoices(node.choices));
+            }
+
+            function doShelterAction() {
+                if (state.shelterProgress >= 100) return;
+                state.shelterProgress = Math.min(100, state.shelterProgress + 34);
+                state.targetBranchDroop = 0.22 + (state.shelterProgress / 100) * 0.76;
+                state.rainIntensity = Math.max(0.28, 0.85 - (state.shelterProgress / 100) * 0.57);
+                spawnSparkles(canvasWidth * 0.48, canvasHeight * 0.44, 8);
+                updateStatusBar(
+                    true,
+                    '樹枝遮蔽度',
+                    state.shelterProgress,
+                    state.shelterProgress >= 100 ? '雨滴再也打不到牠了！' : '繼續垂下枝葉，讓雨勢遠離牠'
+                );
+
+                if (state.shelterProgress >= 100) {
+                    state.koalaState = 'resting';
+                    audio.playSoftChord(false);
+                    elChoices.innerHTML = '';
+                    typeText('厚實的尤加利枝葉像一把溫柔的綠傘，穩穩擋住了所有的雨滴。小無尾熊終於不再發抖，安心地依偎在樹根旁。', () => {
+                        renderChoices([{ label: '進入第三章〈慢慢好起來〉', action: () => goToChapter(3) }]);
+                    });
+                }
+            }
+
+            function doLeafAction() {
+                if (state.shelterProgress >= 100) return;
+                spawnFallingLeaf();
+                spawnFallingLeaf();
+                state.shelterProgress = Math.min(100, state.shelterProgress + 24);
+                state.targetBranchDroop = Math.min(0.98, state.targetBranchDroop + 0.2);
+                updateStatusBar(true, '樹枝遮蔽度', state.shelterProgress, '清香的尤加利葉安撫了小無尾熊');
+                if (state.shelterProgress >= 100) {
+                    state.koalaState = 'resting';
+                    audio.playSoftChord(false);
+                    elChoices.innerHTML = '';
+                    typeText('厚實的尤加利枝葉像一把溫柔的綠傘，穩穩擋住了所有的雨滴。小無尾熊終於不再發抖，安心地依偎在樹根旁。', () => {
+                        renderChoices([{ label: '進入第三章〈慢慢好起來〉', action: () => goToChapter(3) }]);
+                    });
+                }
+            }
+
+            function doHealAction(type) {
+                state.healProgress = Math.min(100, state.healProgress + 40);
+                state.sunIntensity = 0.55 + (state.healProgress / 100) * 0.35;
+                if (state.healProgress >= 100) {
+                    state.rainbowOpacity = 0.85;
+                }
+                elChoices.innerHTML = '';
+
+                if (type === 'dew') {
+                    spawnWarmDew();
+                    spawnSparkles(canvasWidth * 0.48, canvasHeight * 0.58, 12);
+                    typeText('葉尖滑落溫暖的晨露，小無尾熊在陽光裡舒展了眉頭，傷口正悄悄癒合。', () => renderHealNext());
+                } else {
+                    spawnSparkles(canvasWidth * 0.48, canvasHeight * 0.38, 12);
+                    audio.playSoftChord(false);
+                    typeText('微風穿過尤加利葉，像一首溫柔的搖籃曲。小無尾熊慢慢恢復了精神。', () => renderHealNext());
+                }
+                updateStatusBar(
+                    true,
+                    '無尾熊療癒程度',
+                    state.healProgress,
+                    state.healProgress >= 100 ? '傷口完全癒合了！天空出現了彩虹' : '繼續陪伴牠，直到完全康復'
+                );
+            }
+
+            function renderHealNext() {
+                if (state.healProgress >= 100) {
+                    typeText('在尤加利樹的溫柔陪伴下，無尾熊的傷口終於完全癒合，牠開心地仰望著這棵救了牠的大樹。', () => {
+                        renderChoices([{ label: '季節轉換了…', action: () => goToChapter(4) }]);
+                    });
+                } else {
+                    renderChoices([
+                        { label: '灑落溫暖晨露', action: () => doHealAction('dew') },
+                        { label: '輕搖樹枝哼歌', secondary: true, action: () => doHealAction('song') }
+                    ]);
+                }
+            }
+
+            function collectOrb(orb) {
+                if (orb.collected) return;
+                orb.collected = true;
+                state.remedyCollected++;
+                spawnSparkles(orb.x, orb.y, 16);
+                audio.playChime(523.25 + state.remedyCollected * 110, 0.1, 1.8);
+                const pct = (state.remedyCollected / 3) * 100;
+                updateStatusBar(
+                    true,
+                    '生命晨露收集',
+                    pct,
+                    state.remedyCollected >= 3 ? '收集完成！快帶回大樹身邊！' : `已收集 ${state.remedyCollected} / 3 顆生命晨露`
+                );
+
+                if (state.remedyCollected >= 3) {
+                    audio.playSoftChord(false);
+                    elChoices.innerHTML = '';
+                    typeText('三顆閃耀著溫柔光芒的生命晨露都收集到了！小無尾熊緊緊抱著解藥，全力奔回尤加利樹的身邊。', () => {
+                        renderChoices([{ label: '趕回大樹身邊', action: () => goToChapter(6) }]);
+                    });
+                }
+            }
+
+            function collectNextOrb() {
+                const orb = state.remedyOrbs.find(o => !o.collected);
+                if (orb) collectOrb(orb);
+            }
+
+            function doTreeHealAction() {
+                if (state.treeHealProgress >= 100) return;
+                state.treeHealProgress = Math.min(100, state.treeHealProgress + 34);
+                state.targetTreeSickness = Math.max(0, 0.95 - (state.treeHealProgress / 100) * 0.95);
+                state.targetBranchDroop = Math.max(0.32, 0.55 - (state.treeHealProgress / 100) * 0.23);
+                state.sunIntensity = 0.4 + (state.treeHealProgress / 100) * 0.5;
+                spawnSparkles(canvasWidth * 0.52, canvasHeight * 0.58, 16);
+                spawnSparkles(canvasWidth * 0.52, canvasHeight * 0.30, 10);
+                audio.playChime(440 + state.treeHealProgress * 3, 0.08, 2.0);
+                updateStatusBar(
+                    true,
+                    '大樹復甦度',
+                    state.treeHealProgress,
+                    state.treeHealProgress >= 100 ? '尤加利樹重新充滿了生機！' : '繼續灌溉生命晨露，喚醒新芽'
+                );
+
+                if (state.treeHealProgress >= 100) {
+                    audio.playSoftChord(false);
+                    elChoices.innerHTML = '';
+                    typeText('奇幻的光芒從樹根升起，枯黃的落葉退去，鮮嫩的翠綠新芽重新長滿整棵尤加利樹，它終於完全康復了！', () => {
+                        renderChoices([{ label: '爬上大樹的懷抱', action: () => animateKoalaClimbToEnding() }]);
+                    });
+                }
+            }
+
+            function animateKoalaClimbToEnding() {
+                elChoices.innerHTML = '';
+                const climbInterval = setInterval(() => {
+                    state.koalaClimbProgress = Math.min(1, state.koalaClimbProgress + 0.03);
+                    if (Math.random() > 0.65) {
+                        spawnSparkles(canvasWidth * 0.52, canvasHeight * (0.58 - state.koalaClimbProgress * 0.24), 4);
+                    }
+                    if (state.koalaClimbProgress >= 1) {
+                        clearInterval(climbInterval);
+                        goToChapter(7);
+                    }
+                }, 35);
+            }
+
+            // ==========================================
+            // 6. 音效按鈕與「翻開第一頁」事件綁定
+            // ==========================================
+            elAudioBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isPlaying = audio.toggle();
+                elAudioIcon.textContent = isPlaying ? '🔊' : '🔇';
+                elAudioLabel.textContent = isPlaying ? '音效開啟' : '開啟聲音';
+                elAudioBtn.classList.toggle('bg-white/95', isPlaying);
+                elAudioBtn.classList.toggle('bg-white/75', !isPlaying);
+            });
+
+            const unlockAudioOnFirstGesture = () => {
+                audio.tryStart();
+                window.removeEventListener('pointerdown', unlockAudioOnFirstGesture);
+                window.removeEventListener('keydown', unlockAudioOnFirstGesture);
+            };
+            window.addEventListener('pointerdown', unlockAudioOnFirstGesture);
+            window.addEventListener('keydown', unlockAudioOnFirstGesture);
+
+            elStartBtn.addEventListener('click', () => {
+                audio.tryStart();
+                if (!state.started) {
+                    state.started = true;
+                    elCover.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+                    setTimeout(() => {
+                        elCover.style.display = 'none';
+                        elStoryUI.classList.remove('opacity-0', 'translate-y-8', 'pointer-events-none');
+                        goToChapter(1);
+                    }, 450);
+                }
+            });
+
+            // ==========================================
+            // 7. 升級版 HTML5 Canvas 手繪水彩繪本渲染引擎
+            // ==========================================
+            const canvas = document.getElementById('scene');
+            const ctx = canvas.getContext('2d');
+            let canvasWidth = window.innerWidth;
+            let canvasHeight = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            function resizeCanvas() {
+                canvasWidth = window.innerWidth;
+                canvasHeight = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = canvasWidth * dpr;
+                canvas.height = canvasHeight * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                if (state.chapter === 5 && state.remedyOrbs.length === 3) {
+                    state.remedyOrbs[0].x = canvasWidth * 0.22;
+                    state.remedyOrbs[0].y = canvasHeight * 0.44;
+                    state.remedyOrbs[1].x = canvasWidth * 0.50;
+                    state.remedyOrbs[1].y = canvasHeight * 0.34;
+                    state.remedyOrbs[2].x = canvasWidth * 0.78;
+                    state.remedyOrbs[2].y = canvasHeight * 0.46;
+                }
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            canvas.addEventListener('pointerdown', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                spawnSparkles(x, y, 6);
+                audio.playWarmInteraction();
+
+                if (!state.started) return;
+                if (state.chapter === 2 && state.shelterProgress < 100) {
+                    doShelterAction();
+                } else if (state.chapter === 5 && state.remedyCollected < 3) {
+                    for (const orb of state.remedyOrbs) {
+                        if (!orb.collected && Math.hypot(x - orb.x, y - orb.y) < 48) {
+                            collectOrb(orb);
+                            return;
+                        }
+                    }
+                } else if (state.chapter === 6 && state.treeHealProgress < 100) {
+                    doTreeHealAction();
+                } else if (state.chapter === 9 && state.hideSeekFoundCount < 3) {
+                    for (const baby of state.hideSeekBabies) {
+                        if (baby.found) continue;
+                        const pos = getBabyHitPosition(baby);
+                        if (Math.hypot(x - pos.x, y - pos.y) < 60) {
+                            foundBaby(baby);
+                            return;
+                        }
+                    }
+                }
+            });
+
+            function initSceneAssets() {
+                state.particles = [];
+                for (let i = 0; i < 140; i++) {
+                    state.particles.push({
+                        x: Math.random() * canvasWidth,
+                        y: Math.random() * canvasHeight,
+                        len: 16 + Math.random() * 20,
+                        speed: 9.5 + Math.random() * 7.5,
+                        opacity: 0.14 + Math.random() * 0.34
+                    });
+                }
+                state.fireflies = [];
+                for (let i = 0; i < 32; i++) {
+                    state.fireflies.push({
+                        x: Math.random() * canvasWidth,
+                        y: canvasHeight * (0.14 + Math.random() * 0.56),
+                        vx: (Math.random() - 0.5) * 0.55,
+                        vy: (Math.random() - 0.5) * 0.38,
+                        phase: Math.random() * Math.PI * 2,
+                        size: 2 + Math.random() * 2
+                    });
+                }
+                state.snowflakes = [];
+                for (let i = 0; i < 85; i++) {
+                    state.snowflakes.push({
+                        x: Math.random() * canvasWidth,
+                        y: Math.random() * canvasHeight,
+                        r: 1.4 + Math.random() * 3.0,
+                        vx: -0.35 + Math.random() * 0.7,
+                        vy: 0.55 + Math.random() * 1.15,
+                        phase: Math.random() * Math.PI * 2,
+                        alpha: 0.45 + Math.random() * 0.5
+                    });
+                }
+                state.clouds = [];
+                for (let i = 0; i < 6; i++) {
+                    state.clouds.push({
+                        x: Math.random() * canvasWidth,
+                        y: canvasHeight * (0.06 + Math.random() * 0.24),
+                        scale: 0.65 + Math.random() * 0.75,
+                        speed: 0.12 + Math.random() * 0.18
+                    });
+                }
+                state.stars = [];
+                for (let i = 0; i < 45; i++) {
+                    state.stars.push({
+                        x: Math.random() * canvasWidth,
+                        y: Math.random() * canvasHeight * 0.45,
+                        r: 0.8 + Math.random() * 1.6,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+                state.grassTufts = [];
+                for (let i = 0; i < 42; i++) {
+                    state.grassTufts.push({
+                        xRatio: Math.random(),
+                        yOffset: Math.random() * 0.22,
+                        h: 8 + Math.random() * 12,
+                        lean: (Math.random() - 0.5) * 6
+                    });
+                }
+                state.flowers = [];
+                const flowerCols = ['#fef08a', '#fbcfe8', '#ffffff', '#fed7aa'];
+                for (let i = 0; i < 16; i++) {
+                    state.flowers.push({
+                        xRatio: 0.06 + Math.random() * 0.88,
+                        yOffset: 0.03 + Math.random() * 0.18,
+                        r: 2.5 + Math.random() * 2.2,
+                        color: flowerCols[i % flowerCols.length]
+                    });
+                }
+            }
+            initSceneAssets();
+
+            function spawnRipple(x, y) {
+                if (state.ripples.length > 25) return;
+                state.ripples.push({ x, y, r: 2, maxR: 16 + Math.random() * 14, opacity: 0.48 });
+            }
+
+            function spawnFallingLeaf(isYellow = false) {
+                state.leaves.push({
+                    x: canvasWidth * (0.36 + Math.random() * 0.32),
+                    y: canvasHeight * (0.18 + Math.random() * 0.14),
+                    vx: -0.6 + Math.random() * 1.2,
+                    vy: 1.0 + Math.random() * 0.9,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.055,
+                    size: 7 + Math.random() * 6,
+                    swayOffset: Math.random() * Math.PI * 2,
+                    color: isYellow ? '#c9a252' : '#739f92'
+                });
+            }
+
+            function spawnWarmDew() {
+                for (let i = 0; i < 6; i++) {
+                    state.dewDrops.push({
+                        x: canvasWidth * 0.52 - 90 + Math.random() * 60,
+                        y: canvasHeight * 0.42 + Math.random() * 20,
+                        vy: 1.7 + Math.random() * 0.8,
+                        r: 3 + Math.random() * 2.2
+                    });
+                }
+            }
+
+            function spawnSparkles(x, y, count = 8) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 0.8 + Math.random() * 2.4;
+                    state.sparkles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 0.6,
+                        r: 1.8 + Math.random() * 3.2,
+                        life: 1,
+                        decay: 0.02 + Math.random() * 0.02,
+                        color: Math.random() > 0.4 ? '#fde68a' : '#fef3c7'
+                    });
+                }
+            }
+
+            function spawnHeartParticle(baseYRatio = 0.30) {
+                const tx = canvasWidth * 0.52;
+                const y = canvasHeight * baseYRatio;
+                state.hearts.push({
+                    x: tx + (Math.random() - 0.5) * 90,
+                    y: y + (Math.random() - 0.5) * 18,
+                    vy: -0.65 - Math.random() * 0.45,
+                    size: 7 + Math.random() * 6,
+                    life: 1,
+                    decay: 0.008 + Math.random() * 0.005,
+                    sway: Math.random() * Math.PI * 2
+                });
+            }
+
+            function spawnPetal() {
+                state.petals.push({
+                    x: Math.random() * canvasWidth,
+                    y: -15,
+                    vx: 0.5 + Math.random() * 0.8,
+                    vy: 0.8 + Math.random() * 0.6,
+                    size: 4 + Math.random() * 4,
+                    rot: Math.random() * Math.PI * 2,
+                    color: Math.random() > 0.5 ? '#fbcfe8' : '#fef08a'
+                });
+            }
+
+            function lerp(a, b, t) { return a + (b - a) * t; }
+            function lerpColor(c1, c2, t) {
+                const r = Math.round(lerp(c1[0], c2[0], t));
+                const g = Math.round(lerp(c1[1], c2[1], t));
+                const b = Math.round(lerp(c1[2], c2[2], t));
+                return `rgb(${r}, ${g}, ${b})`;
+            }
+
+            function drawSky() {
+                const palettes = {
+                    rain:      { top: [36, 54, 68],    mid: [72, 98, 112],   bot: [118, 144, 154] },
+                    warm:      { top: [92, 152, 186],  mid: [176, 206, 202], bot: [248, 228, 190] },
+                    sick:      { top: [84, 90, 78],    mid: [128, 128, 108], bot: [174, 166, 136] },
+                    mystic:    { top: [20, 36, 56],    mid: [38, 68, 86],    bot: [74, 116, 120] },
+                    sunny:     { top: [118, 184, 218], mid: [192, 224, 222], bot: [255, 236, 198] },
+                    summer:    { top: [64, 168, 216],  mid: [132, 212, 224], bot: [254, 240, 186] },
+                    christmas: { top: [34, 64, 86],    mid: [72, 114, 130],  bot: [152, 192, 192] }
+                };
+                const p = palettes[state.skyMood] || palettes.rain;
+
+                const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight * 0.68);
+                grad.addColorStop(0, `rgb(${p.top[0]}, ${p.top[1]}, ${p.top[2]})`);
+                grad.addColorStop(0.55, `rgb(${p.mid[0]}, ${p.mid[1]}, ${p.mid[2]})`);
+                grad.addColorStop(1, `rgb(${p.bot[0]}, ${p.bot[1]}, ${p.bot[2]})`);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+                if (state.skyMood === 'mystic' || state.skyMood === 'christmas') {
+                    ctx.save();
+                    state.stars.forEach(st => {
+                        const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(state.time * 0.002 + st.phase));
+                        ctx.globalAlpha = twinkle * (state.skyMood === 'mystic' ? 0.85 : 0.65);
+                        ctx.fillStyle = '#fef9c3';
+                        ctx.beginPath();
+                        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    ctx.restore();
+                }
+
+                ctx.save();
+                const cloudColor = state.skyMood === 'rain' || state.skyMood === 'sick'
+                    ? 'rgba(218, 228, 232, 0.22)'
+                    : state.skyMood === 'mystic'
+                        ? 'rgba(130, 170, 184, 0.14)'
+                        : 'rgba(255, 252, 244, 0.42)';
+                ctx.fillStyle = cloudColor;
+                state.clouds.forEach(c => {
+                    c.x += c.speed;
+                    if (c.x - 120 * c.scale > canvasWidth) c.x = -120 * c.scale;
+                    ctx.save();
+                    ctx.translate(c.x, c.y);
+                    ctx.scale(c.scale, c.scale);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+                    ctx.arc(26, -8, 32, 0, Math.PI * 2);
+                    ctx.arc(58, 0, 24, 0, Math.PI * 2);
+                    ctx.arc(-24, 6, 20, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+                ctx.restore();
+
+                if (state.sunIntensity > 0.02) {
+                    ctx.save();
+                    ctx.globalAlpha = state.sunIntensity * 0.52;
+                    const sunX = canvasWidth * 0.22;
+                    const sunY = canvasHeight * 0.17;
+                    const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, canvasWidth * 0.65);
+                    sunGrad.addColorStop(0, 'rgba(255, 252, 224, 0.98)');
+                    sunGrad.addColorStop(0.28, 'rgba(255, 232, 168, 0.36)');
+                    sunGrad.addColorStop(1, 'rgba(255, 232, 168, 0)');
+                    ctx.fillStyle = sunGrad;
+                    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+                    for (let i = 0; i < 3; i++) {
+                        const beamGrad = ctx.createLinearGradient(sunX, 0, sunX + 180, canvasHeight);
+                        beamGrad.addColorStop(0, 'rgba(255, 250, 216, 0.20)');
+                        beamGrad.addColorStop(1, 'rgba(255, 250, 216, 0)');
+                        ctx.fillStyle = beamGrad;
+                        ctx.beginPath();
+                        ctx.moveTo(sunX - 42 + i * 74, 0);
+                        ctx.lineTo(sunX + 64 + i * 92, 0);
+                        ctx.lineTo(canvasWidth * (0.46 + i * 0.20), canvasHeight);
+                        ctx.lineTo(canvasWidth * (0.28 + i * 0.20), canvasHeight);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                if (state.rainbowOpacity > 0.02) {
+                    ctx.save();
+                    ctx.globalAlpha = state.rainbowOpacity * 0.38;
+                    const cx = canvasWidth * 0.55;
+                    const cy = canvasHeight * 0.85;
+                    const rBase = Math.min(canvasWidth, canvasHeight) * 0.72;
+                    const colors = ['#f28482', '#f6bd60', '#fefae0', '#84a98c', '#8ecae6'];
+                    colors.forEach((col, i) => {
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, rBase - i * 15, Math.PI * 1.14, Math.PI * 1.86);
+                        ctx.strokeStyle = col;
+                        ctx.lineWidth = 14;
+                        ctx.stroke();
+                    });
+                    ctx.restore();
+                }
+            }
+
+            function drawBackgroundHills() {
+                let farCol = [62, 86, 94];
+                let midCol = [48, 70, 74];
+                let groundTop = [52, 76, 72];
+                let groundBot = [34, 52, 50];
+
+                if (state.skyMood === 'sunny' || state.skyMood === 'warm') {
+                    farCol = [142, 180, 152];
+                    midCol = [94, 136, 118];
+                    groundTop = [98, 146, 108];
+                    groundBot = [64, 104, 78];
+                } else if (state.skyMood === 'summer') {
+                    farCol = [116, 178, 136];
+                    midCol = [72, 138, 104];
+                    groundTop = [86, 162, 98];
+                    groundBot = [50, 108, 70];
+                } else if (state.skyMood === 'sick') {
+                    farCol = [122, 122, 98];
+                    midCol = [96, 94, 74];
+                    groundTop = [110, 104, 78];
+                    groundBot = [78, 72, 54];
+                } else if (state.skyMood === 'mystic') {
+                    farCol = [42, 72, 82];
+                    midCol = [30, 56, 66];
+                    groundTop = [28, 52, 56];
+                    groundBot = [18, 34, 38];
+                } else if (state.skyMood === 'christmas') {
+                    farCol = [132, 170, 174];
+                    midCol = [96, 138, 138];
+                    groundTop = [212, 226, 228];
+                    groundBot = [164, 188, 196];
+                }
+
+                const farGrad = ctx.createLinearGradient(0, canvasHeight * 0.42, 0, canvasHeight * 0.65);
+                farGrad.addColorStop(0, `rgb(${farCol[0]}, ${farCol[1]}, ${farCol[2]})`);
+                farGrad.addColorStop(1, `rgba(${farCol[0]}, ${farCol[1]}, ${farCol[2]}, 0.72)`);
+                ctx.fillStyle = farGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, canvasHeight * 0.54);
+                ctx.quadraticCurveTo(canvasWidth * 0.25, canvasHeight * 0.41, canvasWidth * 0.55, canvasHeight * 0.52);
+                ctx.quadraticCurveTo(canvasWidth * 0.8, canvasHeight * 0.59, canvasWidth, canvasHeight * 0.47);
+                ctx.lineTo(canvasWidth, canvasHeight);
+                ctx.lineTo(0, canvasHeight);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = state.skyMood === 'mystic' ? 'rgba(22, 42, 48, 0.78)' : 'rgba(56, 80, 76, 0.36)';
+                const bgTrees = [0.06, 0.16, 0.28, 0.37, 0.66, 0.76, 0.86, 0.94];
+                bgTrees.forEach((pos, idx) => {
+                    const x = canvasWidth * pos;
+                    const w = 14 + (idx % 3) * 10;
+                    ctx.fillRect(x, canvasHeight * 0.12, w, canvasHeight * 0.52);
+                    ctx.beginPath();
+                    ctx.arc(x + w * 0.5, canvasHeight * (0.20 + (idx % 2) * 0.06), 34 + (idx % 2) * 12, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.fillStyle = `rgb(${midCol[0]}, ${midCol[1]}, ${midCol[2]})`;
+                ctx.beginPath();
+                ctx.moveTo(0, canvasHeight * 0.59);
+                ctx.quadraticCurveTo(canvasWidth * 0.35, canvasHeight * 0.54, canvasWidth * 0.7, canvasHeight * 0.60);
+                ctx.quadraticCurveTo(canvasWidth * 0.88, canvasHeight * 0.62, canvasWidth, canvasHeight * 0.57);
+                ctx.lineTo(canvasWidth, canvasHeight);
+                ctx.lineTo(0, canvasHeight);
+                ctx.closePath();
+                ctx.fill();
+
+                const gGrad = ctx.createLinearGradient(0, canvasHeight * 0.58, 0, canvasHeight);
+                gGrad.addColorStop(0, `rgb(${groundTop[0]}, ${groundTop[1]}, ${groundTop[2]})`);
+                gGrad.addColorStop(1, `rgb(${groundBot[0]}, ${groundBot[1]}, ${groundBot[2]})`);
+                ctx.fillStyle = gGrad;
+                ctx.beginPath();
+                ctx.moveTo(0, canvasHeight * 0.62);
+                ctx.quadraticCurveTo(canvasWidth * 0.5, canvasHeight * 0.565, canvasWidth, canvasHeight * 0.635);
+                ctx.lineTo(canvasWidth, canvasHeight);
+                ctx.lineTo(0, canvasHeight);
+                ctx.closePath();
+                ctx.fill();
+
+                if (state.skyMood !== 'christmas') {
+                    ctx.save();
+                    ctx.strokeStyle = state.skyMood === 'sick'
+                        ? 'rgba(138, 128, 86, 0.55)'
+                        : state.skyMood === 'mystic'
+                            ? 'rgba(54, 92, 88, 0.55)'
+                            : 'rgba(132, 182, 134, 0.52)';
+                    ctx.lineWidth = 1.6;
+                    ctx.lineCap = 'round';
+                    state.grassTufts.forEach(gt => {
+                        const gx = gt.xRatio * canvasWidth;
+                        const gy = canvasHeight * (0.61 + gt.yOffset);
+                        const sway = Math.sin(state.time * 0.0018 + gx * 0.02) * 2.2;
+                        ctx.beginPath();
+                        ctx.moveTo(gx, gy);
+                        ctx.quadraticCurveTo(gx + gt.lean * 0.5, gy - gt.h * 0.5, gx + gt.lean + sway, gy - gt.h);
+                        ctx.moveTo(gx + 3, gy);
+                        ctx.quadraticCurveTo(gx + 4, gy - gt.h * 0.45, gx + 6 + sway, gy - gt.h * 0.78);
+                        ctx.stroke();
+                    });
+                    ctx.restore();
+
+                    if (state.skyMood === 'sunny' || state.skyMood === 'warm' || state.skyMood === 'summer') {
+                        ctx.save();
+                        state.flowers.forEach(fl => {
+                            const fx = fl.xRatio * canvasWidth;
+                            const fy = canvasHeight * (0.615 + fl.yOffset);
+                            ctx.fillStyle = fl.color;
+                            ctx.globalAlpha = 0.85;
+                            ctx.beginPath();
+                            ctx.arc(fx, fy, fl.r, 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+                        ctx.restore();
+                    }
+                }
+            }
+
+            // 第九章：繪製躲在樹後面偷看的小無尾熊（先於主樹繪製，自然產生「躲在樹後」遮蔽感）
+            function drawHidingBabiesBehindTrees() {
+                if (state.chapter !== 9) return;
+                state.hideSeekBabies.forEach(baby => {
+                    if (baby.found) return;
+                    const pos = getBabyHitPosition(baby);
+                    const peekShift = Math.sin(state.time * 0.003 + baby.phase) * 4.5 * baby.peekDir;
+                    drawMiniKoala(pos.x + peekShift, pos.y, baby.scale * 0.92, baby.color, '', 0);
+                });
+            }
+
+            function drawEucalyptusTree() {
+                if (state.chapter === 5) return;
+
+                const tx = canvasWidth * 0.52;
+                const groundY = canvasHeight * 0.608;
+                const sway = Math.sin(state.time * 0.0012) * (state.treeSickness > 0.5 ? 2.2 : 5.5);
+                const droop = state.branchDroop;
+                const sick = state.treeSickness;
+
+                ctx.save();
+
+                ctx.fillStyle = state.skyMood === 'christmas' ? 'rgba(90, 118, 132, 0.28)' : 'rgba(18, 30, 26, 0.28)';
+                ctx.beginPath();
+                ctx.ellipse(tx, groundY + 12, 115, 22, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const trunkGrad = ctx.createLinearGradient(tx - 55, 0, tx + 55, 0);
+                trunkGrad.addColorStop(0, lerpColor([82, 92, 86], [84, 72, 58], sick));
+                trunkGrad.addColorStop(0.38, lerpColor([154, 162, 150], [126, 110, 90], sick));
+                trunkGrad.addColorStop(0.68, lerpColor([126, 134, 124], [106, 92, 74], sick));
+                trunkGrad.addColorStop(1, lerpColor([68, 76, 70], [66, 56, 44], sick));
+                ctx.fillStyle = trunkGrad;
+
+                ctx.beginPath();
+                ctx.moveTo(tx - 78, groundY + 16);
+                ctx.quadraticCurveTo(tx - 34, groundY - 58, tx - 28, canvasHeight * 0.25);
+                ctx.lineTo(tx + 30, canvasHeight * 0.25);
+                ctx.quadraticCurveTo(tx + 38, groundY - 52, tx + 86, groundY + 18);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.save();
+                ctx.strokeStyle = lerpColor([204, 210, 198], [156, 138, 112], sick);
+                ctx.globalAlpha = 0.28;
+                ctx.lineWidth = 2.4;
+                ctx.lineCap = 'round';
+                const barkLines = [
+                    { x: -12, y1: 0.56, y2: 0.44 },
+                    { x: 6,   y1: 0.52, y2: 0.36 },
+                    { x: -4,  y1: 0.39, y2: 0.29 },
+                    { x: 16,  y1: 0.58, y2: 0.48 }
+                ];
+                barkLines.forEach(bl => {
+                    ctx.beginPath();
+                    ctx.moveTo(tx + bl.x, canvasHeight * bl.y1);
+                    ctx.quadraticCurveTo(tx + bl.x + 6, canvasHeight * ((bl.y1 + bl.y2) / 2), tx + bl.x - 2, canvasHeight * bl.y2);
+                    ctx.stroke();
+                });
+                ctx.restore();
+
+                const branchStartY = canvasHeight * 0.35;
+                const droopOffsetY = droop * (canvasHeight * 0.16);
+                const branchTipX = tx - 148 - droop * 25 + sway * 0.6;
+                const branchTipY = branchStartY - 28 + droopOffsetY;
+
+                ctx.strokeStyle = lerpColor([98, 108, 100], [92, 78, 62], sick);
+                ctx.lineWidth = 15;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(tx - 16, branchStartY);
+                ctx.quadraticCurveTo(tx - 86, branchStartY - 38 + droopOffsetY * 0.4, branchTipX, branchTipY);
+                ctx.stroke();
+
+                ctx.lineWidth = 13;
+                ctx.beginPath();
+                ctx.moveTo(tx + 18, branchStartY - 10);
+                ctx.quadraticCurveTo(tx + 92, branchStartY - 56, tx + 168 + sway * 0.5, branchStartY - 40 + droopOffsetY * 0.35);
+                ctx.stroke();
+
+                const cDeep = lerpColor([48, 78, 74], [142, 110, 52], sick);
+                const cMid  = lerpColor([86, 128, 116], [182, 148, 74], sick);
+                const cHigh = lerpColor([144, 192, 162], [220, 190, 106], sick);
+
+                const drawLeafCluster = (cx, cy, r, col) => {
+                    const g = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.12, cx, cy, r);
+                    g.addColorStop(0, col);
+                    g.addColorStop(1, cDeep);
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.fill();
+                };
+
+                const topY = canvasHeight * 0.225;
+                const shrink = sick * 8;
+
+                drawLeafCluster(tx - 66 + sway, topY + 14, 64 - shrink, cDeep);
+                drawLeafCluster(tx + 70 + sway, topY + 18, 60 - shrink, cDeep);
+                drawLeafCluster(tx + 8 + sway * 0.8, topY + 8, 68 - shrink, cDeep);
+
+                drawLeafCluster(tx - 38 + sway, topY + 6, 56 - shrink, cMid);
+                drawLeafCluster(tx + 44 + sway, topY + 8, 54 - shrink, cMid);
+                drawLeafCluster(tx + sway * 0.9, topY - 24, 72 - shrink, cMid);
+
+                drawLeafCluster(tx - 16 + sway, topY - 18, 48 - shrink, cHigh);
+                drawLeafCluster(tx + 28 + sway, topY - 8, 38 - shrink, cHigh);
+
+                const shelterX = tx - 96 + sway * 0.5;
+                const shelterY = branchStartY - 22 + droopOffsetY * 0.72;
+                drawLeafCluster(shelterX - 28, shelterY + 12, 48 - shrink * 0.5, cDeep);
+                drawLeafCluster(shelterX + 18, shelterY + 4, 54 - shrink * 0.5, cMid);
+                drawLeafCluster(shelterX - 6, shelterY - 12, 42 - shrink * 0.5, cHigh);
+
+                if (state.chapter === 10) {
+                    const ornamentColors = ['#ef4444', '#f59e0b', '#3b82f6', '#ec4899', '#eab308'];
+                    const bulbs = [
+                        { x: tx - 98 + sway * 0.5, y: topY + 34 },
+                        { x: tx - 48 + sway * 0.6, y: topY + 50 },
+                        { x: tx + 10 + sway * 0.7, y: topY + 44 },
+                        { x: tx + 68 + sway * 0.6, y: topY + 54 },
+                        { x: tx + 118 + sway * 0.5, y: topY + 32 }
+                    ];
+
+                    ctx.strokeStyle = 'rgba(254, 243, 199, 0.8)';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(bulbs[0].x, bulbs[0].y);
+                    for (let i = 1; i < bulbs.length; i++) {
+                        const prev = bulbs[i - 1];
+                        const midX = (prev.x + bulbs[i].x) / 2;
+                        const midY = Math.max(prev.y, bulbs[i].y) + 12;
+                        ctx.quadraticCurveTo(midX, midY, bulbs[i].x, bulbs[i].y);
+                    }
+                    ctx.stroke();
+
+                    bulbs.forEach((b, i) => {
+                        const glow = 0.65 + 0.35 * Math.sin(state.time * 0.005 + i * 1.1);
+                        ctx.save();
+                        ctx.globalAlpha = glow;
+                        const g = ctx.createRadialGradient(b.x, b.y, 1, b.x, b.y, 20);
+                        g.addColorStop(0, '#fef9c3');
+                        g.addColorStop(0.45, 'rgba(253, 224, 71, 0.55)');
+                        g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.arc(b.x, b.y, 20, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+
+                        ctx.fillStyle = '#fde68a';
+                        ctx.fillRect(b.x - 2, b.y + 1, 4, 4);
+
+                        const orbY = b.y + 10;
+                        ctx.fillStyle = ornamentColors[i % ornamentColors.length];
+                        ctx.beginPath();
+                        ctx.arc(b.x, orbY, 7, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+                        ctx.beginPath();
+                        ctx.arc(b.x - 2.3, orbY - 2.3, 2.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+
+                ctx.restore();
+            }
+
+            // 第九章：繪製左右兩側躲貓貓專用的大樹幹
+            function drawHideSeekSideTrees() {
+                if (state.chapter !== 9) return;
+                const groundY = canvasHeight * 0.618;
+                const sides = [canvasWidth * 0.16, canvasWidth * 0.86];
+                sides.forEach(sx => {
+                    ctx.save();
+                    // 樹幹陰影
+                    ctx.fillStyle = 'rgba(18, 30, 26, 0.22)';
+                    ctx.beginPath();
+                    ctx.ellipse(sx, groundY + 10, 48, 12, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    // 樹幹
+                    const g = ctx.createLinearGradient(sx - 24, 0, sx + 24, 0);
+                    g.addColorStop(0, '#5a635d');
+                    g.addColorStop(0.5, '#8a9188');
+                    g.addColorStop(1, '#4c544e');
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.moveTo(sx - 28, groundY + 8);
+                    ctx.quadraticCurveTo(sx - 22, groundY - 90, sx - 20, canvasHeight * 0.24);
+                    ctx.lineTo(sx + 20, canvasHeight * 0.24);
+                    ctx.quadraticCurveTo(sx + 22, groundY - 90, sx + 28, groundY + 8);
+                    ctx.closePath();
+                    ctx.fill();
+                    // 樹冠
+                    ctx.fillStyle = '#487a6a';
+                    ctx.beginPath(); ctx.arc(sx, canvasHeight * 0.22, 54, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#6da08a';
+                    ctx.beginPath(); ctx.arc(sx - 18, canvasHeight * 0.19, 36, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                });
+            }
+
+            function drawMiniKoala(x, y, scale, accentColor, label, jumpOffset) {
+                ctx.save();
+                ctx.translate(x, y - jumpOffset);
+                ctx.scale(scale, scale);
+
+                ctx.fillStyle = 'rgba(20, 30, 28, 0.22)';
+                ctx.beginPath();
+                ctx.ellipse(0, 12 + jumpOffset, 19, 5.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const bodyGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, 20);
+                bodyGrad.addColorStop(0, '#c8cdca');
+                bodyGrad.addColorStop(1, '#8c928f');
+                ctx.fillStyle = bodyGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 18.5, 14.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#eef0ee';
+                ctx.beginPath();
+                ctx.ellipse(0, 3, 10.5, 8.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = accentColor;
+                ctx.beginPath();
+                ctx.roundRect(-11.5, -7, 23, 6.2, 3.1);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.roundRect(5, -4, 5, 10, 2.5);
+                ctx.fill();
+
+                ctx.translate(0, -15);
+                ctx.fillStyle = '#8b918e';
+                ctx.beginPath(); ctx.arc(-13.5, -5, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(13.5, -5, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#e8ebe8';
+                ctx.beginPath(); ctx.arc(-13.5, -5, 4.4, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(13.5, -5, 4.4, 0, Math.PI * 2); ctx.fill();
+
+                const headGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, 16);
+                headGrad.addColorStop(0, '#d2d6d3');
+                headGrad.addColorStop(1, '#9ea4a1');
+                ctx.fillStyle = headGrad;
+                ctx.beginPath(); ctx.arc(0, 0, 14.5, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = '#2a302d';
+                ctx.beginPath(); ctx.ellipse(0, 2.5, 4.2, 5.4, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.beginPath(); ctx.ellipse(-1.2, 0.8, 1.3, 1.8, -0.3, 0, Math.PI * 2); ctx.fill();
+
+                ctx.strokeStyle = '#2a302d';
+                ctx.lineWidth = 1.7;
+                ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.arc(-6, -2.5, 2.6, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+                ctx.beginPath(); ctx.arc(6, -2.5, 2.6, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+
+                ctx.fillStyle = 'rgba(244, 158, 128, 0.56)';
+                ctx.beginPath(); ctx.ellipse(-8.8, 2.5, 3.2, 1.9, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(8.8, 2.5, 3.2, 1.9, 0, 0, Math.PI * 2); ctx.fill();
+
+                if (label) {
+                    ctx.fillStyle = 'rgba(255, 252, 245, 0.86)';
+                    ctx.beginPath();
+                    ctx.roundRect(-18, -33, 36, 16, 8);
+                    ctx.fill();
+                    ctx.font = 'bold 11px "Noto Serif TC", serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#1f352e';
+                    ctx.fillText(label, 0, -21);
+                }
+
+                ctx.restore();
+            }
+
+            function drawKoala() {
+                const groundY = canvasHeight * 0.61;
+                const tx = canvasWidth * 0.52;
+
+                let x = tx - 56;
+                let y = groundY - 8;
+
+                if (state.chapter === 5) {
+                    x = canvasWidth * 0.5 + Math.sin(state.time * 0.0012) * (canvasWidth * 0.18);
+                    y = groundY - 10 - Math.abs(Math.sin(state.time * 0.009)) * 7;
+                } else {
+                    const startX = tx - 56;
+                    const startY = groundY - 8;
+                    const endX = tx - 14;
+                    const endY = canvasHeight * 0.35 - 16;
+                    x = lerp(startX, endX, state.koalaClimbProgress);
+                    y = lerp(startY, endY, state.koalaClimbProgress);
+                }
+
+                const breath = Math.sin(state.time * 0.0028) * 1.6;
+                const shiver = state.koalaState === 'shivering' ? Math.sin(state.time * 0.04) * 1.4 : 0;
+
+                ctx.save();
+                ctx.translate(x + shiver, y);
+
+                if (state.koalaClimbProgress < 0.2) {
+                    ctx.fillStyle = 'rgba(20, 30, 28, 0.26)';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 12.5, 27, 7.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                const bodyGrad = ctx.createRadialGradient(-6, -5, 3, 0, 0, 24);
+                bodyGrad.addColorStop(0, '#c6cbc8');
+                bodyGrad.addColorStop(1, '#8b918e');
+                ctx.fillStyle = bodyGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 22.5, 16.5 + breath * 0.5, state.koalaState === 'licking' ? 0.2 : -0.1, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#eef0ee';
+                ctx.beginPath();
+                ctx.ellipse(-2, 4, 12.5, 9.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const headY = -16 + breath * 0.6;
+                const headTilt = state.koalaState === 'licking' ? 0.25 : state.koalaState === 'worried' ? 0.14 : state.koalaState === 'hugging' ? -0.12 : 0;
+                ctx.save();
+                ctx.translate(state.koalaState === 'licking' ? -6 : 0, headY);
+                ctx.rotate(headTilt);
+
+                const earDroop = state.koalaState === 'worried' ? 3 : 0;
+                ctx.fillStyle = '#8b918e';
+                ctx.beginPath(); ctx.arc(-15.5, -6 + earDroop, 9.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(15.5, -6 + earDroop, 9.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#e8ebe8';
+                ctx.beginPath(); ctx.arc(-15.5, -6 + earDroop, 5.2, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(15.5, -6 + earDroop, 5.2, 0, Math.PI * 2); ctx.fill();
+
+                const headGrad = ctx.createRadialGradient(-5, -5, 2, 0, 0, 18);
+                headGrad.addColorStop(0, '#d2d6d3');
+                headGrad.addColorStop(1, '#9ca29f');
+                ctx.fillStyle = headGrad;
+                ctx.beginPath(); ctx.arc(0, 0, 16.5, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = '#2a302d';
+                ctx.beginPath(); ctx.ellipse(0, 3, 5.2, 6.8, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.beginPath(); ctx.ellipse(-1.4, 1.0, 1.5, 2.2, -0.3, 0, Math.PI * 2); ctx.fill();
+
+                ctx.strokeStyle = '#2a302d';
+                ctx.fillStyle = '#2a302d';
+                ctx.lineWidth = 1.9;
+                ctx.lineCap = 'round';
+                const isHappyClosed = state.koalaState === 'resting' || state.koalaState === 'hugging';
+                if (isHappyClosed || state.koalaIsBlinking) {
+                    ctx.beginPath(); ctx.arc(-7, -3, 3.1, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(7, -3, 3.1, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+                } else {
+                    ctx.beginPath(); ctx.arc(-7, -3, 2.4, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(7, -3, 2.4, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath(); ctx.arc(-7.8, -3.8, 0.85, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(6.2, -3.8, 0.85, 0, Math.PI * 2); ctx.fill();
+                }
+
+                if (state.chapter === 3 || state.chapter >= 6) {
+                    ctx.fillStyle = 'rgba(244, 158, 128, 0.52)';
+                    ctx.beginPath(); ctx.ellipse(-10.2, 3, 3.8, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(10.2, 3, 3.8, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+                }
+
+                ctx.restore();
+
+                if (state.chapter <= 2) {
+                    ctx.fillStyle = '#e07a5f';
+                    ctx.beginPath();
+                    ctx.ellipse(-12, 2, 4, 2.2, 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+
+                // 第八章：全部顯示；第九章：只顯示已被找到的寶貝
+                if (state.chapter === 8) {
+                    const j1 = Math.abs(Math.sin(state.time * 0.0045)) * 7;
+                    const j2 = Math.abs(Math.sin(state.time * 0.0045 + 1.4)) * 7;
+                    const j3 = Math.abs(Math.sin(state.time * 0.0045 + 2.8)) * 7;
+                    drawMiniKoala(tx + 22, groundY - 2, 0.72, '#60a5fa', '大哥', j1);
+                    drawMiniKoala(tx + 72, groundY - 2, 0.68, '#f472b6', '二妹', j2);
+                    drawMiniKoala(tx + 120, groundY - 2, 0.64, '#fbbf24', '三妹', j3);
+                } else if (state.chapter === 9) {
+                    const offsets = [22, 72, 120];
+                    state.hideSeekBabies.forEach((baby, idx) => {
+                        if (!baby.found) return;
+                        const jump = Math.abs(Math.sin(state.time * 0.0055 + idx * 1.4)) * 9;
+                        drawMiniKoala(tx + offsets[idx], groundY - 2, baby.scale, baby.color, baby.label, jump);
+                    });
+                }
+            }
+
+            function drawRemedyOrbs() {
+                if (state.chapter !== 5) return;
+                state.remedyOrbs.forEach(orb => {
+                    if (orb.collected) return;
+                    const bob = Math.sin(state.time * 0.004 + orb.phase) * 8;
+                    const oy = orb.y + bob;
+
+                    ctx.save();
+                    const grad = ctx.createRadialGradient(orb.x, oy, 2, orb.x, oy, 36);
+                    grad.addColorStop(0, 'rgba(255, 255, 224, 1)');
+                    grad.addColorStop(0.35, 'rgba(134, 239, 172, 0.75)');
+                    grad.addColorStop(1, 'rgba(134, 239, 172, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(orb.x, oy, 36, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#fefce8';
+                    ctx.beginPath();
+                    ctx.arc(orb.x, oy, 8.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+            }
+
+            function drawEffects() {
+                const groundY = canvasHeight * 0.615;
+                const shelterZoneLeft = canvasWidth * 0.52 - 140;
+                const shelterZoneRight = canvasWidth * 0.52 - 10;
+
+                if (state.rainIntensity > 0.02) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(220, 238, 248, 0.52)';
+                    ctx.lineWidth = 1.35;
+                    ctx.lineCap = 'round';
+                    const activeCount = Math.floor(state.particles.length * state.rainIntensity);
+                    for (let i = 0; i < activeCount; i++) {
+                        const p = state.particles[i];
+                        p.y += p.speed;
+                        p.x -= 1.2;
+                        const underShelter = state.branchDroop > 0.4 &&
+                            p.x > shelterZoneLeft && p.x < shelterZoneRight &&
+                            p.y > canvasHeight * 0.36 && p.y < groundY;
+                        if (p.y > groundY || p.x < 0 || underShelter) {
+                            if (p.y > groundY && Math.random() > 0.75) spawnRipple(p.x, groundY + Math.random() * 24);
+                            p.y = -20 - Math.random() * 40;
+                            p.x = Math.random() * (canvasWidth + 60);
+                        }
+                        ctx.globalAlpha = p.opacity * state.rainIntensity;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p.x - 2.6, p.y + p.len);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                if (state.chapter === 10) {
+                    ctx.save();
+                    state.snowflakes.forEach(s => {
+                        s.y += s.vy;
+                        s.x += s.vx + Math.sin(state.time * 0.001 + s.phase) * 0.38;
+                        if (s.y > canvasHeight + 10) {
+                            s.y = -10;
+                            s.x = Math.random() * canvasWidth;
+                        }
+                        if (s.x > canvasWidth + 10) s.x = -10;
+                        if (s.x < -10) s.x = canvasWidth + 10;
+                        ctx.globalAlpha = s.alpha;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    ctx.restore();
+                }
+
+                if (state.chapter === 5) {
+                    ctx.save();
+                    state.fireflies.forEach(f => {
+                        f.x += f.vx;
+                        f.y += f.vy;
+                        if (f.x < 0 || f.x > canvasWidth) f.vx *= -1;
+                        if (f.y < canvasHeight * 0.1 || f.y > groundY) f.vy *= -1;
+                        const glow = 0.35 + 0.65 * Math.abs(Math.sin(state.time * 0.003 + f.phase));
+                        ctx.globalAlpha = glow;
+                        const fg = ctx.createRadialGradient(f.x, f.y, 0.5, f.x, f.y, f.size * 4);
+                        fg.addColorStop(0, '#fef08a');
+                        fg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                        ctx.fillStyle = fg;
+                        ctx.beginPath();
+                        ctx.arc(f.x, f.y, f.size * 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    ctx.restore();
+                }
+
+                for (let i = state.dewDrops.length - 1; i >= 0; i--) {
+                    const d = state.dewDrops[i];
+                    d.y += d.vy;
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(254, 243, 199, 0.92)';
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                    if (d.y > groundY) {
+                        spawnSparkles(d.x, groundY, 4);
+                        state.dewDrops.splice(i, 1);
+                    }
+                }
+
+                ctx.save();
+                for (let i = state.ripples.length - 1; i >= 0; i--) {
+                    const r = state.ripples[i];
+                    r.r += 0.45;
+                    r.opacity -= 0.015;
+                    if (r.opacity <= 0) { state.ripples.splice(i, 1); continue; }
+                    ctx.strokeStyle = `rgba(220, 238, 248, ${r.opacity})`;
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.ellipse(r.x, r.y, r.r, r.r * 0.28, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                for (let i = state.leaves.length - 1; i >= 0; i--) {
+                    const lf = state.leaves[i];
+                    lf.x += lf.vx + Math.sin(state.time * 0.003 + lf.swayOffset) * 0.7;
+                    lf.y += lf.vy;
+                    lf.rot += lf.vRot;
+                    ctx.save();
+                    ctx.translate(lf.x, lf.y);
+                    ctx.rotate(lf.rot);
+                    ctx.fillStyle = lf.color;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, lf.size, lf.size * 0.45, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                    if (lf.y > groundY + 40) state.leaves.splice(i, 1);
+                }
+
+                for (let i = state.petals.length - 1; i >= 0; i--) {
+                    const pt = state.petals[i];
+                    pt.x += pt.vx + Math.sin(state.time * 0.002 + pt.rot) * 0.5;
+                    pt.y += pt.vy;
+                    pt.rot += 0.02;
+                    ctx.save();
+                    ctx.translate(pt.x, pt.y);
+                    ctx.rotate(pt.rot);
+                    ctx.fillStyle = pt.color;
+                    ctx.globalAlpha = 0.88;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, pt.size, pt.size * 0.55, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                    if (pt.y > canvasHeight) state.petals.splice(i, 1);
+                }
+
+                for (let i = state.hearts.length - 1; i >= 0; i--) {
+                    const h = state.hearts[i];
+                    h.y += h.vy;
+                    h.x += Math.sin(state.time * 0.003 + h.sway) * 0.35;
+                    h.life -= h.decay;
+                    if (h.life <= 0) { state.hearts.splice(i, 1); continue; }
+                    ctx.save();
+                    ctx.translate(h.x, h.y);
+                    ctx.globalAlpha = h.life;
+                    ctx.fillStyle = '#fda4af';
+                    const s = h.size * 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, s);
+                    ctx.bezierCurveTo(-s * 1.6, -s * 0.4, -s * 0.8, -s * 1.8, 0, -s * 0.6);
+                    ctx.bezierCurveTo(s * 0.8, -s * 1.8, s * 1.6, -s * 0.4, 0, s);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                for (let i = state.sparkles.length - 1; i >= 0; i--) {
+                    const sp = state.sparkles[i];
+                    sp.x += sp.vx;
+                    sp.y += sp.vy;
+                    sp.life -= sp.decay;
+                    if (sp.life <= 0) { state.sparkles.splice(i, 1); continue; }
+                    ctx.save();
+                    ctx.globalAlpha = sp.life;
+                    ctx.fillStyle = sp.color;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            function animate(timestamp) {
+                state.time = timestamp || 0;
+                state.branchDroop = lerp(state.branchDroop, state.targetBranchDroop, 0.04);
+                state.treeSickness = lerp(state.treeSickness, state.targetTreeSickness, 0.03);
+
+                state.koalaBlinkTimer++;
+                if (state.koalaBlinkTimer > 220) {
+                    state.koalaIsBlinking = true;
+                    if (state.koalaBlinkTimer > 234) {
+                        state.koalaIsBlinking = false;
+                        state.koalaBlinkTimer = 0;
+                    }
+                }
+
+                if (state.chapter === 4 && Math.random() > 0.94) spawnFallingLeaf(true);
+                if (state.chapter === 7) {
+                    if (Math.random() > 0.96) spawnPetal();
+                    if (Math.random() > 0.975) spawnHeartParticle(0.30);
+                }
+                if (state.chapter === 8 || state.chapter === 9) {
+                    if (Math.random() > 0.965) spawnPetal();
+                    if (Math.random() > 0.960) spawnHeartParticle(0.55);
+                }
+
+                drawSky();
+                drawBackgroundHills();
+                drawHidingBabiesBehindTrees();
+                drawHideSeekSideTrees();
+                drawEucalyptusTree();
+                drawKoala();
+                drawRemedyOrbs();
+                drawEffects();
+
+                requestAnimationFrame(animate);
+            }
+
+            renderChapterDots();
+            audio.tryStart();
+            animate(0);
+        });
+    </script>
+</body>
+</html>
